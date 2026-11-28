@@ -210,6 +210,9 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // Robolectric handler tests call Context.getString(R.string.*); without merged
+        // resources those IDs throw Resources.NotFoundException.
+        unitTests.isIncludeAndroidResources = true
     }
 
     // [T-android-downgrade-compat] MigrationTestHelper loads the exported

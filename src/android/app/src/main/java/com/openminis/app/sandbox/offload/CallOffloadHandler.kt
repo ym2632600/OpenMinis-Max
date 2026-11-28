@@ -104,8 +104,7 @@ class CallOffloadHandler internal constructor(
             )
         } catch (e: Throwable) {
             AppLogger.warning(TAG, "uncaught: ${e.message}")
-            // OFFLOAD-DEBUG (temporary, release-gate diagnosis): surface the real stack in CI
-            throw RuntimeException("OFFLOAD-DEBUG call", e)
+            errorResult(1, "call_error", e.message ?: "unknown call error", parsedArgs)
         }
     }
 
