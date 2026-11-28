@@ -164,7 +164,7 @@ class BubbleVisibilityTest {
         val store = InMemoryStore()
         assertEquals(
             default,
-            OverlayPosition.displayed(store, default, screenW, screenH, bubbleW, bubbleH),
+            OverlayPosition.displayed(store, default, screenW, screenH, bubbleW, bubbleH, OverlayPosition.Avoid.NONE),
         )
     }
 
@@ -174,7 +174,7 @@ class BubbleVisibilityTest {
         OverlayPosition.dragEnded(store, screenW, screenH, OverlayPosition.Point(100, 200))
         assertEquals(
             OverlayPosition.Point(100, 200),
-            OverlayPosition.displayed(store, default, screenW, screenH, bubbleW, bubbleH),
+            OverlayPosition.displayed(store, default, screenW, screenH, bubbleW, bubbleH, OverlayPosition.Avoid.NONE),
         )
     }
 
@@ -204,7 +204,7 @@ class BubbleVisibilityTest {
         OverlayPosition.dragEnded(store, screenW, screenH, OverlayPosition.Point(-5000, 300))
         assertEquals(
             OverlayPosition.Point(-100, 300),
-            OverlayPosition.displayed(store, default, screenW, screenH, bubbleW, bubbleH),
+            OverlayPosition.displayed(store, default, screenW, screenH, bubbleW, bubbleH, OverlayPosition.Avoid.NONE),
         )
     }
 
@@ -214,7 +214,7 @@ class BubbleVisibilityTest {
         OverlayPosition.dragEnded(store, screenW, screenH, OverlayPosition.Point(5000, 300))
         assertEquals(
             OverlayPosition.Point(980, 300),
-            OverlayPosition.displayed(store, default, screenW, screenH, bubbleW, bubbleH),
+            OverlayPosition.displayed(store, default, screenW, screenH, bubbleW, bubbleH, OverlayPosition.Avoid.NONE),
         )
     }
 
@@ -224,7 +224,7 @@ class BubbleVisibilityTest {
         OverlayPosition.dragEnded(store, screenW, screenH, OverlayPosition.Point(100, -50))
         assertEquals(
             OverlayPosition.Point(100, 0),
-            OverlayPosition.displayed(store, default, screenW, screenH, bubbleW, bubbleH),
+            OverlayPosition.displayed(store, default, screenW, screenH, bubbleW, bubbleH, OverlayPosition.Avoid.NONE),
         )
     }
 

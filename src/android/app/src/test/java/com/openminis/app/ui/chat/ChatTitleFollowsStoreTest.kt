@@ -38,7 +38,7 @@ class ChatTitleFollowsStoreTest {
     fun setUp() {
         db = Room.inMemoryDatabaseBuilder(org.robolectric.RuntimeEnvironment.getApplication(), AppDatabase::class.java)
             .allowMainThreadQueries().build()
-        repo = ChatRepository(db.chatDao())
+        repo = ChatRepository(db)
     }
 
     @After

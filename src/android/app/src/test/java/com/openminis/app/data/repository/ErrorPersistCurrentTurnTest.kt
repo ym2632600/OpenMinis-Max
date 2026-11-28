@@ -96,7 +96,7 @@ class ErrorPersistCurrentTurnTest {
                 throw UnsupportedOperationException("fake db")
             override fun expenseDao(): com.openminis.app.data.db.ExpenseDao =
                 throw UnsupportedOperationException("fake db")
-            override fun createOpenHelper(): androidx.sqlite.db.SupportSQLiteOpenHelper =
+            override fun createOpenHelper(config: androidx.room.DatabaseConfiguration): androidx.sqlite.db.SupportSQLiteOpenHelper =
                 throw UnsupportedOperationException("fake db")
             override fun createInvalidationTracker(): androidx.room.InvalidationTracker =
                 throw UnsupportedOperationException("fake db")
