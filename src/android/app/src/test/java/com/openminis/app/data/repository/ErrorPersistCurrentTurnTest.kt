@@ -100,6 +100,8 @@ class ErrorPersistCurrentTurnTest {
                 throw UnsupportedOperationException("fake db")
             override fun createInvalidationTracker(): androidx.room.InvalidationTracker =
                 throw UnsupportedOperationException("fake db")
+            override fun clearAllTables() =
+                throw UnsupportedOperationException("fake db")
         }
     }
 
