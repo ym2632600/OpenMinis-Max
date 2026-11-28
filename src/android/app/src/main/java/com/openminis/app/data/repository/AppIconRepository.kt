@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.util.Log
+import com.openminis.app.BuildConfig
 
 /**
  * T-android-dynamic-app-icon: Manage the launcher-icon alias the system
@@ -29,7 +30,10 @@ object AppIconRepository {
     private const val TAG = "AppIconRepository"
     private const val PREFS = "app_icon_prefs"
     private const val KEY_SELECTED_ID = "selected_icon_id"
-    private const val PACKAGE_NAME = "com.openminis.app"
+    // The installed package (applicationId), not the source namespace: icon
+    // aliases are launcher components, and components live under the
+    // applicationId (com.openminis.max since 1.17).
+    private val PACKAGE_NAME = BuildConfig.APPLICATION_ID
 
     enum class Variant(val id: String, val aliasClass: String) {
         Auto("auto", "$PACKAGE_NAME.MainActivityIconAuto"),
