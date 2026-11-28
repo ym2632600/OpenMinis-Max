@@ -83,6 +83,24 @@ class ErrorPersistCurrentTurnTest {
                 else -> throw AssertionError("unexpected DAO call ${method.name}")
             }
         } as ChatDao
+
+        // ChatRepository's constructor takes the database, not the DAO: wrap
+        // the fake DAO in a fake AppDatabase. Only chatDao() is backed; the
+        // other DAO getters and the Room plumbing throw if a code path under
+        // test ever reaches them (persistTurnError goes through the DAO only).
+        val db: com.openminis.app.data.db.AppDatabase = object : com.openminis.app.data.db.AppDatabase() {
+            override fun chatDao(): ChatDao = dao
+            override fun webAppShortcutDao(): com.openminis.app.data.db.WebAppShortcutDao =
+                throw UnsupportedOperationException("fake db")
+            override fun activityLogDao(): com.openminis.app.data.db.ActivityLogDao =
+                throw UnsupportedOperationException("fake db")
+            override fun expenseDao(): com.openminis.app.data.db.ExpenseDao =
+                throw UnsupportedOperationException("fake db")
+            override fun createOpenHelper(): androidx.sqlite.db.SupportSQLiteOpenHelper =
+                throw UnsupportedOperationException("fake db")
+            override fun createInvalidationTracker(): androidx.room.InvalidationTracker =
+                throw UnsupportedOperationException("fake db")
+        }
     }
 
     // ── the bug: early failure on turn 2 ─────────────────────────────────
@@ -93,7 +111,7 @@ class ErrorPersistCurrentTurnTest {
         f.add("u1", "user", userText)
         f.add("a1", "assistant", assistantText) // turn 1's good reply
         f.add("u2", "user", userText)           // turn 2 failed before any output
-        val write = ChatRepository(f.dao).persistTurnError("s", "HTTP 529 overloaded")
+        val write = ChatRepository(f.db).persistTurnError("s", "HTTP 529 overloaded")
 
         assertNull("the previous turn's reply must stay clean", f.row("a1").errorInfo)
         assertTrue("expected a carrier, got $write", write is ChatRepository.TurnErrorWrite.Carrier)
@@ -110,7 +128,7 @@ class ErrorPersistCurrentTurnTest {
     fun `a first-turn failure also gets a carrier (was a silent no-op before)`() = runBlocking {
         val f = FakeDao()
         f.add("u1", "user", userText)
-        val write = ChatRepository(f.dao).persistTurnError("s", "boom")
+        val write = ChatRepository(f.db).persistTurnError("s", "boom")
         assertTrue(write is ChatRepository.TurnErrorWrite.Carrier)
         assertEquals("boom", f.rows.last().errorInfo)
     }
@@ -123,7 +141,7 @@ class ErrorPersistCurrentTurnTest {
         f.add("u2", "user", userText)
         f.add("a2", "assistant", assistantTool)
         f.add("r2", "user", toolResult) // tool-result row does not start a turn
-        val write = ChatRepository(f.dao).persistTurnError("s", "boom")
+        val write = ChatRepository(f.db).persistTurnError("s", "boom")
         assertEquals(ChatRepository.TurnErrorWrite.Stamped("a2"), write)
         assertEquals("boom", f.row("a2").errorInfo)
         assertNull(f.row("a1").errorInfo)
@@ -135,7 +153,7 @@ class ErrorPersistCurrentTurnTest {
         val f = FakeDao()
         f.add("u1", "user", userText)
         f.add("a1", "assistant", assistantText)
-        val write = ChatRepository(f.dao).persistTurnError("s", "stream dropped")
+        val write = ChatRepository(f.db).persistTurnError("s", "stream dropped")
         assertEquals(ChatRepository.TurnErrorWrite.Stamped("a1"), write)
     }
 
@@ -145,7 +163,7 @@ class ErrorPersistCurrentTurnTest {
         f.add("u1", "user", userText)
         f.add("a1", "assistant", assistantText)
         f.add("u2", "user", userText)
-        val repo = ChatRepository(f.dao)
+        val repo = ChatRepository(f.db)
         val first = repo.persistTurnError("s", "first") as ChatRepository.TurnErrorWrite.Carrier
         val second = repo.persistTurnError("s", "second")
         assertEquals(ChatRepository.TurnErrorWrite.Stamped(first.messageId), second)
@@ -159,7 +177,7 @@ class ErrorPersistCurrentTurnTest {
         f.add("u1", "user", userText)
         f.add("a1", "assistant", assistantText)
         f.add("u2", "user", userText)
-        val repo = ChatRepository(f.dao)
+        val repo = ChatRepository(f.db)
         val carrier = repo.persistTurnError("s", "boom") as ChatRepository.TurnErrorWrite.Carrier
         // retryLast → clearPersistedLastAssistantError → updateLastAssistantError(sid, null)
         repo.updateLastAssistantError("s", null)
@@ -176,7 +194,7 @@ class ErrorPersistCurrentTurnTest {
     @Test
     fun `an empty session writes nothing`() = runBlocking {
         val f = FakeDao()
-        val write = ChatRepository(f.dao).persistTurnError("s", "boom")
+        val write = ChatRepository(f.db).persistTurnError("s", "boom")
         assertTrue(write is ChatRepository.TurnErrorWrite.Skipped)
         assertTrue(f.rows.isEmpty())
     }

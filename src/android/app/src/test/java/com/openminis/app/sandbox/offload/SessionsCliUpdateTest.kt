@@ -37,7 +37,7 @@ class SessionsCliUpdateTest {
     fun setUp() {
         db = Room.inMemoryDatabaseBuilder(org.robolectric.RuntimeEnvironment.getApplication(), AppDatabase::class.java)
             .allowMainThreadQueries().build()
-        repo = ChatRepository(db.chatDao())
+        repo = ChatRepository(db)
         cli = SessionsOffloadHandler(repo, isRunning = { false }, hasLiveJob = { false }, titleRegenerator = { id ->
             regenCalls++
             if (regenWorks) repo.updateSessionTitleAndCategory(id, "Auto title", "chat")
