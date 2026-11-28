@@ -93,6 +93,27 @@ jobs:
             --tests 'com.openminis.app.data.SubAgentToolSchemaTest' \
             --tests 'com.openminis.app.agent.userask.UserAskCoreTest' \
             --tests 'com.openminis.app.backup.BackupRestoreCopyTest' \
+            --tests 'com.openminis.app.provider.ModelListRefreshTest' \
+            --tests 'com.openminis.app.sandbox.offload.CallOffloadHandlerTest' \
+            --tests 'com.openminis.app.sandbox.offload.CameraOffloadHandlerTest' \
+            --tests 'com.openminis.app.sandbox.offload.SshOffloadHandlerTest' \
+            --tests 'com.openminis.app.service.CompletedNotificationCopyTest' \
+            --tests 'com.openminis.app.service.ScheduledActiveSessionTest' \
+            --tests 'com.openminis.app.service.ScheduledOverlayWaitingTest' \
+            --tests 'com.openminis.app.service.ScheduledWaitNotificationTest' \
+            --tests 'com.openminis.app.ui.chat.ChatViewModelStoreDualPoolTest' \
+            --tests 'com.openminis.app.ui.chat.ExpandHeaderNoRippleTest' \
+            --tests 'com.openminis.app.ui.chat.search.ChatSearchWiringTest' \
+            --tests 'com.openminis.app.ui.components.SpeedTierIconsTest' \
+            --tests 'com.openminis.app.ui.sandbox.FileBrowserDeleteSymlinkTest' \
+            --tests 'com.openminis.app.ui.sessions.FolderPagesTest' \
+            --tests 'com.openminis.app.ui.sessions.SearchFolderCollapseTest' \
+            --tests 'com.openminis.app.ui.sessions.SearchFolderExpandTest' \
+            --tests 'com.openminis.app.ui.settings.ProviderDetailHiddenModelsTest' \
+            --tests 'com.openminis.app.ui.settings.SubAgentsStringsCoverageTest' \
+            --tests 'com.openminis.app.ui.settings.backup.BackupHistoryDetailLogFoldTest' \
+            --tests 'com.openminis.app.usage.UsageVectorsTest' \
+            --tests 'com.openminis.app.util.EncryptedPrefsFactoryTest' \
             || STATUS=$?
           cp app/provider-customization.properties.example app/provider-customization.properties
           exit $STATUS
