@@ -1990,4 +1990,15 @@
     <string name="mcp_signin_not_signed_in">Sesión no iniciada</string>
     <string name="mcp_signin_sign_in">Iniciar sesión</string>
     <string name="mcp_signin_reset_confirm">Restablecer</string>
+        <!-- B11 team roles + deliberation -->
+        <string name="sub_agent_role">Rol</string>
+        <string name="sub_agent_role_general">General</string>
+        <string name="sub_agent_role_researcher">Investigador</string>
+        <string name="sub_agent_role_writer">Redactor</string>
+        <string name="sub_agent_role_reviewer">Revisor</string>
+        <string name="sub_agent_role_coder">Programador</string>
+        <string name="sub_agent_role_planner">Planificador</string>
+        <string name="sub_agent_role_footer">Elige un rol para rellenar una descripción e instrucciones que aún puedes editar.</string>
+        <string name="sub_agents_deliberation_title">Deliberación en equipo</string>
+        <string name="sub_agents_deliberation_footer">Si está activo, los agentes de una misma tarea revisan los resultados de los demás una vez antes de que recibas la respuesta combinada: aproximadamente el doble de uso del modelo en tareas de equipo.</string>
 </resources>

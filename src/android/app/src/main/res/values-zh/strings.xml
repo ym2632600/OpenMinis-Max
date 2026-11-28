@@ -2520,4 +2520,15 @@
     <string name="mcp_dcr_registration_unreadable">无法读取注册响应。</string>
     <string name="mcp_dcr_http_status">%1$s 返回了 HTTP %2$d。</string>
     <string name="mcp_dcr_unreadable">%1$s 返回的数据无法读取。</string>
+        <!-- B11 team roles + deliberation -->
+        <string name="sub_agent_role">角色</string>
+        <string name="sub_agent_role_general">通用</string>
+        <string name="sub_agent_role_researcher">研究员</string>
+        <string name="sub_agent_role_writer">撰稿人</string>
+        <string name="sub_agent_role_reviewer">审校员</string>
+        <string name="sub_agent_role_coder">程序员</string>
+        <string name="sub_agent_role_planner">规划师</string>
+        <string name="sub_agent_role_footer">选择一个角色即可填入描述和指令，之后仍可编辑。</string>
+        <string name="sub_agents_deliberation_title">团队研讨</string>
+        <string name="sub_agents_deliberation_footer">开启后，同一任务的子智能体会先互相评审一次各自的结果，再给出合并答案，团队任务的模型用量约翻倍。</string>
 </resources>

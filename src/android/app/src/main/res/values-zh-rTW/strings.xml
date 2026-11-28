@@ -2510,4 +2510,15 @@
     <string name="mcp_dcr_registration_unreadable">無法讀取註冊回應。</string>
     <string name="mcp_dcr_http_status">%1$s 回傳了 HTTP %2$d。</string>
     <string name="mcp_dcr_unreadable">%1$s 回傳的資料無法讀取。</string>
+        <!-- B11 team roles + deliberation -->
+        <string name="sub_agent_role">角色</string>
+        <string name="sub_agent_role_general">通用</string>
+        <string name="sub_agent_role_researcher">研究員</string>
+        <string name="sub_agent_role_writer">撰稿人</string>
+        <string name="sub_agent_role_reviewer">審校員</string>
+        <string name="sub_agent_role_coder">工程師</string>
+        <string name="sub_agent_role_planner">規劃師</string>
+        <string name="sub_agent_role_footer">選擇角色即可帶入描述與指令，之後仍可編輯。</string>
+        <string name="sub_agents_deliberation_title">團隊研議</string>
+        <string name="sub_agents_deliberation_footer">開啟後，同一任務的子智慧體會先互相檢視一次各自的結果，再提供合併答案，團隊任務的模型用量約為兩倍。</string>
 </resources>

@@ -1990,4 +1990,15 @@
     <string name="mcp_signin_not_signed_in">Nicht angemeldet</string>
     <string name="mcp_signin_sign_in">Anmelden</string>
     <string name="mcp_signin_reset_confirm">Zurücksetzen</string>
+        <!-- B11 team roles + deliberation -->
+        <string name="sub_agent_role">Rolle</string>
+        <string name="sub_agent_role_general">Allgemein</string>
+        <string name="sub_agent_role_researcher">Recherche</string>
+        <string name="sub_agent_role_writer">Autor</string>
+        <string name="sub_agent_role_reviewer">Prüfer</string>
+        <string name="sub_agent_role_coder">Programmierer</string>
+        <string name="sub_agent_role_planner">Planer</string>
+        <string name="sub_agent_role_footer">Wähle eine Rolle, um eine Beschreibung und Anweisungen einzufügen, die du noch bearbeiten kannst.</string>
+        <string name="sub_agents_deliberation_title">Team-Deliberation</string>
+        <string name="sub_agents_deliberation_footer">Wenn aktiv, prüfen Agenten derselben Aufgabe ihre Ergebnisse einmal gegenseitig, bevor du die zusammengeführte Antwort erhältst. Das bedeutet etwa den doppelten Modellverbrauch für Team-Aufgaben.</string>
 </resources>

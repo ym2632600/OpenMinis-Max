@@ -2028,4 +2028,15 @@
     <string name="mcp_signin_not_signed_in">サインインしていません</string>
     <string name="mcp_signin_sign_in">サインイン</string>
     <string name="mcp_signin_reset_confirm">リセット</string>
+        <!-- B11 team roles + deliberation -->
+        <string name="sub_agent_role">ロール</string>
+        <string name="sub_agent_role_general">汎用</string>
+        <string name="sub_agent_role_researcher">リサーチャー</string>
+        <string name="sub_agent_role_writer">ライター</string>
+        <string name="sub_agent_role_reviewer">レビュアー</string>
+        <string name="sub_agent_role_coder">コーダー</string>
+        <string name="sub_agent_role_planner">プランナー</string>
+        <string name="sub_agent_role_footer">ロールを選ぶと説明と指示が入力されます。内容はあとから編集できます。</string>
+        <string name="sub_agents_deliberation_title">チーム審議</string>
+        <string name="sub_agents_deliberation_footer">オンにすると、同じタスクのエージェント同士が結果を一度レビューしてから、統合された回答が届きます。チームタスクのモデル使用量は約2倍になります。</string>
 </resources>

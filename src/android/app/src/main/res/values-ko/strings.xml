@@ -1988,4 +1988,15 @@
     <string name="mcp_signin_not_signed_in">로그인되지 않음</string>
     <string name="mcp_signin_sign_in">로그인</string>
     <string name="mcp_signin_reset_confirm">초기화</string>
+        <!-- B11 team roles + deliberation -->
+        <string name="sub_agent_role">역할</string>
+        <string name="sub_agent_role_general">일반</string>
+        <string name="sub_agent_role_researcher">리서처</string>
+        <string name="sub_agent_role_writer">작가</string>
+        <string name="sub_agent_role_reviewer">리뷰어</string>
+        <string name="sub_agent_role_coder">코더</string>
+        <string name="sub_agent_role_planner">기획자</string>
+        <string name="sub_agent_role_footer">역할을 선택하면 설명과 지시문이 채워지며, 이후에도 수정할 수 있습니다.</string>
+        <string name="sub_agents_deliberation_title">팀 검토</string>
+        <string name="sub_agents_deliberation_footer">켜면 같은 작업의 에이전트들이 서로의 결과를 한 번 검토한 뒤 통합된 답변을 받습니다. 팀 작업의 모델 사용량이 약 두 배가 됩니다.</string>
 </resources>

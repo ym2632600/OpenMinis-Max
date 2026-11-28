@@ -1990,4 +1990,15 @@
     <string name="mcp_signin_not_signed_in">Non connecté</string>
     <string name="mcp_signin_sign_in">Se connecter</string>
     <string name="mcp_signin_reset_confirm">Réinitialiser</string>
+        <!-- B11 team roles + deliberation -->
+        <string name="sub_agent_role">Rôle</string>
+        <string name="sub_agent_role_general">Général</string>
+        <string name="sub_agent_role_researcher">Chercheur</string>
+        <string name="sub_agent_role_writer">Rédacteur</string>
+        <string name="sub_agent_role_reviewer">Relecteur</string>
+        <string name="sub_agent_role_coder">Développeur</string>
+        <string name="sub_agent_role_planner">Planificateur</string>
+        <string name="sub_agent_role_footer">Choisis un rôle pour remplir une description et des instructions que tu peux encore modifier.</string>
+        <string name="sub_agents_deliberation_title">Délibération d\'équipe</string>
+        <string name="sub_agents_deliberation_footer">Quand c\'est activé, les agents d\'une même tâche relisent leurs résultats une fois avant que tu reçoives la réponse combinée, soit environ le double d\'utilisation du modèle pour les tâches en équipe.</string>
 </resources>
