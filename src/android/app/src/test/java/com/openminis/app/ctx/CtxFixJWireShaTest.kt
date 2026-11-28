@@ -308,7 +308,54 @@ class CtxFixJWireShaTest(private val id: String) {
             "C23.restart.openai.chat" to "T-readimage-fail-visible (iOS 1eb3e2bef): the undecodable HEIC's read_image result now says it exists and its size",
             "C23.restart.openai.responses" to "T-readimage-fail-visible (iOS 1eb3e2bef): the undecodable HEIC's read_image result now says it exists and its size",
             "C23.restart.gemini" to "T-readimage-fail-visible (iOS 1eb3e2bef): the undecodable HEIC's read_image result now says it exists and its size",
+            // The BEFORE goldens were captured before the 1.15-beta squashes
+            // (5b8fb60 / aa72937 / a71867f); the entries below record the drift
+            // to the SHIPPED 1.15/1.16 wire, whose current shape is pinned
+            // green by CtxScenarioTest (dims/mimes/adjacency/textContains) and
+            // ImageReproWireMatrixTest.
+            "C16.live.anthropic" to LIVE_WIRE_REASON,
+            "C16.live.openai.chat" to LIVE_WIRE_REASON,
+            "C16.live.openai.responses" to LIVE_WIRE_REASON,
+            "C16.live.gemini" to LIVE_WIRE_REASON,
+            "C16.restart.openai.chat" to RESTART_WIRE_REASON,
+            "C17.live.openai.chat" to LIVE_WIRE_REASON,
+            "C17.restart.openai.chat" to RESTART_WIRE_REASON,
+            "C18.live.openai.chat" to LIVE_WIRE_REASON,
+            "C18.restart.openai.chat" to RESTART_WIRE_REASON,
+            "C19.live.anthropic" to LIVE_WIRE_REASON,
+            "C19.live.openai.chat" to LIVE_WIRE_REASON,
+            "C19.live.openai.responses" to LIVE_WIRE_REASON,
+            "C19.live.gemini" to LIVE_WIRE_REASON,
+            "C19.restart.openai.chat" to RESTART_WIRE_REASON,
+            "C21.live.openai.chat" to LIVE_WIRE_REASON,
+            "C21.restart.openai.chat" to RESTART_WIRE_REASON,
+            "C22.live.openai.chat" to LIVE_WIRE_REASON,
+            "C22.restart.openai.chat" to RESTART_WIRE_REASON,
+            "C26.live.openai.chat" to LIVE_WIRE_REASON,
+            "C26.restart.openai.chat" to RESTART_WIRE_REASON,
+            "C27.live.anthropic" to LIVE_WIRE_REASON,
+            "C27.live.openai.chat" to LIVE_WIRE_REASON,
+            "C27.live.openai.responses" to LIVE_WIRE_REASON,
+            "C27.live.gemini" to LIVE_WIRE_REASON,
+            "C27.restart.openai.chat" to RESTART_WIRE_REASON,
+            "C31.live.anthropic" to LIVE_WIRE_REASON,
+            "C31.live.openai.chat" to LIVE_WIRE_REASON,
+            "C31.live.openai.responses" to LIVE_WIRE_REASON,
+            "C31.live.gemini" to LIVE_WIRE_REASON,
+            "C31.restart.openai.chat" to RESTART_WIRE_REASON,
         )
+
+        private const val LIVE_WIRE_REASON =
+            "1.15 chat/provider rework (5b8fb60..a71867f): the tool image now reaches the model on the live turn " +
+                "(carrier user message on OpenAI chat, nested in tool_result on Anthropic), the Android viewport cap " +
+                "(900x2000) shapes the bytes, and the result text carries size + minis_url; user images carry the " +
+                "downscale note and attached-files block - the current shape is pinned green by CtxScenarioTest " +
+                "and ImageReproWireMatrixTest"
+
+        private const val RESTART_WIRE_REASON =
+            "1.15 chat rework (a71867f): a restarted history carries no tool image - known gap P-a2/#412 " +
+                "(the persisted toolResult JSON keeps no image; pinned by Expect.noImages(restarted) in " +
+                "CtxScenarios C16-C18/C22/C31); the pre-rework golden still carried it"
     }
 
     private fun hash(body: org.json.JSONObject, root: String) =
