@@ -549,3 +549,12 @@ dependencies {
     androidTestImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
     androidTestImplementation("junit:junit:4.13.2")
 }
+
+// The full unit-test gate runs the whole suite in one fork. Image-pipeline
+// tests decode real 2760x21891 fixtures (~250 MB bitmaps through ImageIO);
+// once Robolectric's caches have accumulated over thousands of tests, the
+// default Test heap cannot fit the allocation and ImageIO's failure surfaces
+// as "not a decodable image" (ImageRealPipelineTest S5, full gate only).
+tasks.withType<Test>().configureEach {
+    maxHeapSize = "3g"
+}
