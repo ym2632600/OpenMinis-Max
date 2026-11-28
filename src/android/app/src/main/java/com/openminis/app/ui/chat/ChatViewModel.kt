@@ -14805,7 +14805,7 @@ class ChatViewModel(
      * the child session title.
      */
     private suspend fun executeTeamRun(
-        args: com.openminis.app.agent.jobs.HelperRunner.DelegateTaskArgs,
+        args: com.openminis.app.agent.jobs.DelegateTaskArgs,
         teamRoles: List<com.openminis.app.data.model.SubAgentRole>,
         toolId: String,
         toolBlocks: MutableList<AssistantBlock>,
