@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import org.acra.ACRA
@@ -266,6 +267,11 @@ class MinisApp : Application(), ImageLoaderFactory {
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
     override fun onCreate() {
         super.onCreate()
+        // Unit tests run this on Robolectric, where there is no native library
+        // dir, no keystore and no network: process bootstrap (RootfsManager,
+        // ExecutionCoordinator, monitors) cannot run. Skip it; tests exercise
+        // the pieces they need directly. Binary resources stay available.
+        if (Build.FINGERPRINT == "robolectric") return
         // [T-oauth-wait-fgs] Before anything can start an OAuth callback server:
         // gives it a context to keep the process out of the freezer with.
         com.openminis.app.service.OAuthWaitKeepAlive.install(this)
