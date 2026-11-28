@@ -1747,7 +1747,7 @@
     <string name="chat_menu_fast_mode_tier">الوضع السريع</string>
     <string name="chat_speed_standard">قياسي</string>
     <string name="chat_speed_fast">سريع</string>
-    <string name="chat_speed_ultrafast">فائق السرعة</string>
+    <string name="chat_speed_ultrafast">Ultrafast</string>
     <string name="chat_menu_auto_compact">ضغط تلقائي</string>
     <string name="chat_longpress_delete_from_here">حذف من هنا</string>
     <string name="chat_delete_from_here_confirm">حذف</string>

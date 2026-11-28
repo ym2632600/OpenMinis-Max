@@ -681,7 +681,7 @@ internal fun InlineErrorBanner(error: String, onRetry: (() -> Unit)? = null) {
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
                 .padding(start = 22.dp, top = 2.dp)
-                .clickable { detailsExpanded = !detailsExpanded },
+                .expandToggleClickable { detailsExpanded = !detailsExpanded },
         )
         if (detailsExpanded) {
             Text(

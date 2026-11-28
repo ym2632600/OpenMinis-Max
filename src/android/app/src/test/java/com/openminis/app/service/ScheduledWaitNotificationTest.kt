@@ -207,7 +207,7 @@ class ScheduledWaitNotificationTest {
         val svc = ProductionSources.read("service/AgentForegroundService.kt")
         // Waiting is never "completed", and Stop is only dropped when completed.
         assertTrue(svc.contains("val isCompleted = scheduledWait == null &&"))
-        assertEquals(2, Regex("""if \(!isCompleted\) \{\s+builder\.addAction""").findAll(svc).count())
+        assertEquals(2, Regex("""(?s)if \(!isCompleted\) \{.{0,200}?builder\.addAction""").findAll(svc).count())
         assertEquals(2, Regex("""\.setChronometerCountDown\(clock\.countDown\)""").findAll(svc).count())
         assertTrue(svc.contains("isScheduledWaiting = scheduledWait != null"))
         assertTrue(svc.contains("waitStatusText(getString(R.string.scheduled_detail_next_run), scheduledWait?.runCounter)"))

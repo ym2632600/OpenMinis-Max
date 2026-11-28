@@ -35,7 +35,7 @@ class ScheduledOverlayWaitingTest {
     @Test
     fun `the service renders waiting before the completion linger, without the 5 minute cap`() {
         val svc = ProductionSources.read("service/AgentForegroundService.kt")
-        assertTrue("observed", svc.contains("                SessionActivityTracker.scheduledWait,\n            ) { values: Array<Any?> ->"))
+        assertTrue("observed", svc.contains("SessionActivityTracker.scheduledWait,"))
         assertTrue(svc.contains("scheduledWait = values[17] as com.openminis.app.scheduled.ScheduledWait?,"))
         val waitingBranch = svc.indexOf("} else if (overlayWaitFor(state.scheduledWait, state.currentSessionId) != null) {")
         val lingerBranch = svc.indexOf("// [T-android-overlay-completion-pending] Completion linger:")

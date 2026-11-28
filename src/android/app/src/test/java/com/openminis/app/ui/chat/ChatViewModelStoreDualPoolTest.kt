@@ -107,8 +107,8 @@ class ChatViewModelStoreDualPoolTest {
         val sched = File("src/main/java/com/openminis/app/scheduled/ScheduledAgentRunner.kt").readText()
         val tag = "ChatViewModelStore.PoolKind.CHILD"
         assertEquals(
-            "both createChildViewModel and the delegate_task site must tag CHILD",
-            2, Regex(Regex.escape(tag)).findAll(vm).count(),
+            "createChildViewModel, the delegate_task site and the B11 team-run site must tag CHILD",
+            3, Regex(Regex.escape(tag)).findAll(vm).count(),
         )
         assertTrue("the scheduled child must tag CHILD", sched.contains(tag))
         // The parent session acquired right above it must NOT be tagged.
