@@ -119,7 +119,7 @@ class HelperRunnerArgsTest {
         assertTrue(p.startsWith("You are the Researcher of a team of sub-agents."))
         assertTrue(p.endsWith(plain))
         // GENERAL adds no line: the prompt is the one the child already got.
-        assertEquals(plain, HelperRunner.childPrompt(args, com.openminis.app.data.model.SubAgentRole.GENERAL)}
+        assertEquals(plain, HelperRunner.childPrompt(args, com.openminis.app.data.model.SubAgentRole.GENERAL))
                      }
         
 @Test
