@@ -1,0 +1,2378 @@
+{
+  "cases": [
+    {
+      "name": "P01 anthropic single full block",
+      "kind": "parse_provider",
+      "options": {
+        "protocol": "anthropic"
+      },
+      "records": [
+        {
+          "input_tokens": 1200,
+          "cache_creation_input_tokens": 300,
+          "cache_read_input_tokens": 500,
+          "output_tokens": 42
+        }
+      ],
+      "expected": {
+        "input": 1200,
+        "cacheRead": 500,
+        "cacheWrite": 300,
+        "output": 42,
+        "cacheReported": true
+      }
+    },
+    {
+      "name": "P02 anthropic start then delta without input",
+      "kind": "parse_provider",
+      "options": {
+        "protocol": "anthropic"
+      },
+      "records": [
+        {
+          "input_tokens": 1000,
+          "cache_read_input_tokens": 100,
+          "output_tokens": 1
+        },
+        {
+          "output_tokens": 40
+        }
+      ],
+      "expected": {
+        "input": 1000,
+        "cacheRead": 100,
+        "cacheWrite": 0,
+        "output": 40,
+        "cacheReported": true
+      }
+    },
+    {
+      "name": "P03 anthropic cumulative deltas take the max",
+      "kind": "parse_provider",
+      "options": {
+        "protocol": "anthropic"
+      },
+      "records": [
+        {
+          "input_tokens": 1000,
+          "output_tokens": 5
+        },
+        {
+          "output_tokens": 12
+        },
+        {
+          "output_tokens": 9
+        }
+      ],
+      "expected": {
+        "input": 1000,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "output": 12,
+        "cacheReported": false
+      }
+    },
+    {
+      "name": "P04 anthropic rising cache read restates the input (GH#384)",
+      "kind": "parse_provider",
+      "options": {
+        "protocol": "anthropic"
+      },
+      "records": [
+        {
+          "input_tokens": 1000,
+          "cache_read_input_tokens": 100,
+          "output_tokens": 1
+        },
+        {
+          "input_tokens": 200,
+          "cache_read_input_tokens": 900,
+          "output_tokens": 3
+        }
+      ],
+      "expected": {
+        "input": 200,
+        "cacheRead": 900,
+        "cacheWrite": 0,
+        "output": 3,
+        "cacheReported": true
+      }
+    },
+    {
+      "name": "P05 openai chat with cached details and reasoning",
+      "kind": "parse_provider",
+      "options": {
+        "protocol": "openai_chat"
+      },
+      "records": [
+        {
+          "prompt_tokens": 1000,
+          "prompt_tokens_details": {
+            "cached_tokens": 300
+          },
+          "completion_tokens": 50,
+          "completion_tokens_details": {
+            "reasoning_tokens": 10
+          }
+        }
+      ],
+      "expected": {
+        "input": 700,
+        "cacheRead": 300,
+        "cacheWrite": 0,
+        "output": 50,
+        "reasoning": 10,
+        "cacheReported": true
+      }
+    },
+    {
+      "name": "P06 openai chat deepseek hit key",
+      "kind": "parse_provider",
+      "options": {
+        "protocol": "openai_chat"
+      },
+      "records": [
+        {
+          "prompt_tokens": 1000,
+          "prompt_cache_hit_tokens": 400,
+          "completion_tokens": 60
+        }
+      ],
+      "expected": {
+        "input": 600,
+        "cacheRead": 400,
+        "cacheWrite": 0,
+        "output": 60,
+        "cacheReported": true
+      }
+    },
+    {
+      "name": "P07 openai chat reported 0 must not hide a deepseek hit",
+      "kind": "parse_provider",
+      "options": {
+        "protocol": "openai_chat"
+      },
+      "records": [
+        {
+          "prompt_tokens": 1000,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "prompt_cache_hit_tokens": 250,
+          "completion_tokens": 10
+        }
+      ],
+      "expected": {
+        "input": 750,
+        "cacheRead": 250,
+        "cacheWrite": 0,
+        "output": 10,
+        "cacheReported": true
+      }
+    },
+    {
+      "name": "P08 openai chat cache write subtracts, over-large cache subtracts nothing",
+      "kind": "parse_provider",
+      "options": {
+        "protocol": "openai_chat"
+      },
+      "records": [
+        {
+          "prompt_tokens": 1000,
+          "prompt_tokens_details": {
+            "cached_tokens": 100,
+            "cache_write_tokens": 200
+          },
+          "completion_tokens": 10
+        },
+        {
+          "prompt_tokens": 100,
+          "prompt_tokens_details": {
+            "cached_tokens": 300
+          },
+          "completion_tokens": 5
+        }
+      ],
+      "expected": {
+        "input": 100,
+        "cacheRead": 300,
+        "cacheWrite": 200,
+        "output": 10,
+        "cacheReported": true
+      }
+    },
+    {
+      "name": "P09 openai chat repeated cumulative chunks",
+      "kind": "parse_provider",
+      "options": {
+        "protocol": "openai_chat"
+      },
+      "records": [
+        {
+          "prompt_tokens": 800,
+          "completion_tokens": 30
+        },
+        {
+          "prompt_tokens": 800,
+          "completion_tokens": 30
+        }
+      ],
+      "expected": {
+        "input": 800,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "output": 30,
+        "cacheReported": false
+      }
+    },
+    {
+      "name": "P10 openai responses cached inside input",
+      "kind": "parse_provider",
+      "options": {
+        "protocol": "openai_responses"
+      },
+      "records": [
+        {
+          "input_tokens": 900,
+          "input_tokens_details": {
+            "cached_tokens": 300
+          },
+          "output_tokens": 70,
+          "output_tokens_details": {
+            "reasoning_tokens": 25
+          }
+        }
+      ],
+      "expected": {
+        "input": 600,
+        "cacheRead": 300,
+        "cacheWrite": 0,
+        "output": 70,
+        "reasoning": 25,
+        "cacheReported": true
+      }
+    },
+    {
+      "name": "P11 openai responses without details",
+      "kind": "parse_provider",
+      "options": {
+        "protocol": "openai_responses"
+      },
+      "records": [
+        {
+          "input_tokens": 900,
+          "output_tokens": 70
+        }
+      ],
+      "expected": {
+        "input": 900,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "output": 70,
+        "cacheReported": false
+      }
+    },
+    {
+      "name": "P12 gemini with thoughts billed as output",
+      "kind": "parse_provider",
+      "options": {
+        "protocol": "gemini"
+      },
+      "records": [
+        {
+          "promptTokenCount": 1000,
+          "cachedContentTokenCount": 200,
+          "candidatesTokenCount": 80,
+          "thoughtsTokenCount": 40
+        }
+      ],
+      "expected": {
+        "input": 800,
+        "cacheRead": 200,
+        "cacheWrite": 0,
+        "output": 120,
+        "reasoning": 40,
+        "cacheReported": true
+      }
+    },
+    {
+      "name": "P13 gemini no thoughts and an over-large cache clamps to zero",
+      "kind": "parse_provider",
+      "options": {
+        "protocol": "gemini"
+      },
+      "records": [
+        {
+          "promptTokenCount": 1000,
+          "candidatesTokenCount": 80
+        },
+        {
+          "promptTokenCount": 100,
+          "cachedContentTokenCount": 300,
+          "candidatesTokenCount": 10
+        }
+      ],
+      "expected": {
+        "input": 0,
+        "cacheRead": 300,
+        "cacheWrite": 0,
+        "output": 80,
+        "cacheReported": true
+      }
+    },
+    {
+      "name": "P14 fractions truncate, negative reads zero, strings are not numbers",
+      "kind": "parse_provider",
+      "options": {
+        "protocol": "anthropic"
+      },
+      "records": [
+        {
+          "input_tokens": "300",
+          "output_tokens": 12.7,
+          "cache_read_input_tokens": -5
+        }
+      ],
+      "expected": {
+        "input": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "output": 12,
+        "cacheReported": true
+      }
+    },
+    {
+      "name": "P15 above 2^53-1 reads zero, the limit itself stays",
+      "kind": "parse_provider",
+      "options": {
+        "protocol": "anthropic"
+      },
+      "records": [
+        {
+          "input_tokens": 9007199254740992,
+          "output_tokens": 9007199254740991
+        }
+      ],
+      "expected": {
+        "input": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "output": 9007199254740991,
+        "cacheReported": false
+      }
+    },
+    {
+      "name": "P16 openai chat reasoning without any cache key",
+      "kind": "parse_provider",
+      "options": {
+        "protocol": "openai_chat"
+      },
+      "records": [
+        {
+          "prompt_tokens": 500,
+          "completion_tokens": 100,
+          "completion_tokens_details": {
+            "reasoning_tokens": 64
+          }
+        }
+      ],
+      "expected": {
+        "input": 500,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "output": 100,
+        "reasoning": 64,
+        "cacheReported": false
+      }
+    },
+    {
+      "name": "S01 full row",
+      "kind": "parse_stored",
+      "options": {},
+      "records": [
+        {
+          "inputTokens": 100,
+          "cacheReadTokens": 20,
+          "cacheCreationTokens": 30,
+          "outputTokens": 40,
+          "reasoningTokens": 15,
+          "cacheReported": true,
+          "copied": false
+        }
+      ],
+      "expected": {
+        "results": [
+          {
+            "valid": true,
+            "input": 100,
+            "cacheRead": 20,
+            "cacheWrite": 30,
+            "output": 40,
+            "copied": false,
+            "reasoning": 15,
+            "cacheReported": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "S02 old cache key aliases",
+      "kind": "parse_stored",
+      "options": {},
+      "records": [
+        {
+          "inputTokens": 100,
+          "cacheReadInputTokens": 21,
+          "cacheCreationInputTokens": 31,
+          "outputTokens": 41
+        }
+      ],
+      "expected": {
+        "results": [
+          {
+            "valid": true,
+            "input": 100,
+            "cacheRead": 21,
+            "cacheWrite": 31,
+            "output": 41,
+            "copied": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "S03 broken JSON is invalid",
+      "kind": "parse_stored",
+      "options": {},
+      "records": [
+        "{oops"
+      ],
+      "expected": {
+        "results": [
+          {
+            "valid": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "S04 a bare number is invalid",
+      "kind": "parse_stored",
+      "options": {},
+      "records": [
+        "123"
+      ],
+      "expected": {
+        "results": [
+          {
+            "valid": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "S05 an array is invalid",
+      "kind": "parse_stored",
+      "options": {},
+      "records": [
+        "[]"
+      ],
+      "expected": {
+        "results": [
+          {
+            "valid": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "S06 a string count reads 0, not the number",
+      "kind": "parse_stored",
+      "options": {},
+      "records": [
+        {
+          "inputTokens": "300",
+          "outputTokens": 10
+        }
+      ],
+      "expected": {
+        "results": [
+          {
+            "valid": true,
+            "input": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "output": 10,
+            "copied": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "S07 fractions truncate and negatives read 0",
+      "kind": "parse_stored",
+      "options": {},
+      "records": [
+        {
+          "inputTokens": -3,
+          "outputTokens": 5.9
+        }
+      ],
+      "expected": {
+        "results": [
+          {
+            "valid": true,
+            "input": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "output": 5,
+            "copied": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "S08 reasoning is clamped to the output",
+      "kind": "parse_stored",
+      "options": {},
+      "records": [
+        {
+          "outputTokens": 10,
+          "reasoningTokens": 25
+        }
+      ],
+      "expected": {
+        "results": [
+          {
+            "valid": true,
+            "input": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "output": 10,
+            "copied": false,
+            "reasoning": 10
+          }
+        ]
+      }
+    },
+    {
+      "name": "S09 absent optional keys stay absent",
+      "kind": "parse_stored",
+      "options": {},
+      "records": [
+        {
+          "inputTokens": 1,
+          "outputTokens": 2
+        }
+      ],
+      "expected": {
+        "results": [
+          {
+            "valid": true,
+            "input": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "output": 2,
+            "copied": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "S10 copied rows are flagged",
+      "kind": "parse_stored",
+      "options": {},
+      "records": [
+        {
+          "inputTokens": 1,
+          "outputTokens": 2,
+          "copied": true
+        }
+      ],
+      "expected": {
+        "results": [
+          {
+            "valid": true,
+            "input": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "output": 2,
+            "copied": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "S11 above 2^53-1 reads 0, the limit itself stays",
+      "kind": "parse_stored",
+      "options": {},
+      "records": [
+        {
+          "inputTokens": 9007199254740992,
+          "outputTokens": 9007199254740991
+        }
+      ],
+      "expected": {
+        "results": [
+          {
+            "valid": true,
+            "input": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "output": 9007199254740991,
+            "copied": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "S12 the first present cache key wins",
+      "kind": "parse_stored",
+      "options": {},
+      "records": [
+        {
+          "cacheReadTokens": 11,
+          "cacheReadInputTokens": 22,
+          "outputTokens": 1
+        }
+      ],
+      "expected": {
+        "results": [
+          {
+            "valid": true,
+            "input": 0,
+            "cacheRead": 11,
+            "cacheWrite": 0,
+            "output": 1,
+            "copied": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "M01 snapshots and routers fold, counterexamples keep",
+      "kind": "model_key",
+      "options": {},
+      "ids": [
+        "openrouter/anthropic/claude-3.5-sonnet-20241022",
+        "claude-3.5-sonnet",
+        "cn:deepseek-chat",
+        "qwq:32b",
+        "phi:latest",
+        "gemini-2.0-flash-latest",
+        "mistral-large-2411",
+        "llama@20260101",
+        "  GPT-4o  ",
+        "claude-4-5-sonnet-2026-09-30"
+      ],
+      "records": [],
+      "expected": {
+        "keys": [
+          {
+            "id": "openrouter/anthropic/claude-3.5-sonnet-20241022",
+            "key": "claude-3-5-sonnet",
+            "exactKey": "openrouter/anthropic/claude-3.5-sonnet-20241022"
+          },
+          {
+            "id": "claude-3.5-sonnet",
+            "key": "claude-3-5-sonnet",
+            "exactKey": "claude-3.5-sonnet"
+          },
+          {
+            "id": "cn:deepseek-chat",
+            "key": "deepseek-chat",
+            "exactKey": "cn:deepseek-chat"
+          },
+          {
+            "id": "qwq:32b",
+            "key": "qwq:32b",
+            "exactKey": "qwq:32b"
+          },
+          {
+            "id": "phi:latest",
+            "key": "phi:latest",
+            "exactKey": "phi:latest"
+          },
+          {
+            "id": "gemini-2.0-flash-latest",
+            "key": "gemini-2-0-flash",
+            "exactKey": "gemini-2.0-flash-latest"
+          },
+          {
+            "id": "mistral-large-2411",
+            "key": "mistral-large-2411",
+            "exactKey": "mistral-large-2411"
+          },
+          {
+            "id": "llama@20260101",
+            "key": "llama",
+            "exactKey": "llama@20260101"
+          },
+          {
+            "id": "  GPT-4o  ",
+            "key": "gpt-4o",
+            "exactKey": "GPT-4o"
+          },
+          {
+            "id": "claude-4-5-sonnet-2026-09-30",
+            "key": "claude-4-5-sonnet",
+            "exactKey": "claude-4-5-sonnet-2026-09-30"
+          }
+        ]
+      }
+    },
+    {
+      "name": "M02 date shapes",
+      "kind": "model_key",
+      "options": {},
+      "ids": [
+        "model-20260115",
+        "model-2026-13-01",
+        "model-0131",
+        "model-1260"
+      ],
+      "records": [],
+      "expected": {
+        "keys": [
+          {
+            "id": "model-20260115",
+            "key": "model",
+            "exactKey": "model-20260115"
+          },
+          {
+            "id": "model-2026-13-01",
+            "key": "model",
+            "exactKey": "model-2026-13-01"
+          },
+          {
+            "id": "model-0131",
+            "key": "model",
+            "exactKey": "model-0131"
+          },
+          {
+            "id": "model-1260",
+            "key": "model-1260",
+            "exactKey": "model-1260"
+          }
+        ]
+      }
+    },
+    {
+      "name": "M03 channel prefix needs a hyphenated letter-led name",
+      "kind": "model_key",
+      "options": {},
+      "ids": [
+        "cn:qwq:32b",
+        "ab:model",
+        "abc:x-y",
+        "abcd:x-y"
+      ],
+      "records": [],
+      "expected": {
+        "keys": [
+          {
+            "id": "cn:qwq:32b",
+            "key": "cn:qwq:32b",
+            "exactKey": "cn:qwq:32b"
+          },
+          {
+            "id": "ab:model",
+            "key": "ab:model",
+            "exactKey": "ab:model"
+          },
+          {
+            "id": "abc:x-y",
+            "key": "x-y",
+            "exactKey": "abc:x-y"
+          },
+          {
+            "id": "abcd:x-y",
+            "key": "abcd:x-y",
+            "exactKey": "abcd:x-y"
+          }
+        ]
+      }
+    },
+    {
+      "name": "M04 dots between digits only",
+      "kind": "model_key",
+      "options": {},
+      "ids": [
+        "a.b-1.2",
+        "gpt-4.1-mini",
+        "release.2026"
+      ],
+      "records": [],
+      "expected": {
+        "keys": [
+          {
+            "id": "a.b-1.2",
+            "key": "a.b-1-2",
+            "exactKey": "a.b-1.2"
+          },
+          {
+            "id": "gpt-4.1-mini",
+            "key": "gpt-4-1-mini",
+            "exactKey": "gpt-4.1-mini"
+          },
+          {
+            "id": "release.2026",
+            "key": "release.2026",
+            "exactKey": "release.2026"
+          }
+        ]
+      }
+    },
+    {
+      "name": "M05 case and whitespace",
+      "kind": "model_key",
+      "options": {},
+      "ids": [
+        "Claude-3.5-Sonnet",
+        "  spaced/model-20260101 "
+      ],
+      "records": [],
+      "expected": {
+        "keys": [
+          {
+            "id": "Claude-3.5-Sonnet",
+            "key": "claude-3-5-sonnet",
+            "exactKey": "Claude-3.5-Sonnet"
+          },
+          {
+            "id": "  spaced/model-20260101 ",
+            "key": "model",
+            "exactKey": "spaced/model-20260101"
+          }
+        ]
+      }
+    },
+    {
+      "name": "M06 suffix order: date before latest, dots last",
+      "kind": "model_key",
+      "options": {},
+      "ids": [
+        "foo-1.2-latest",
+        "foo-1.2-20260101-latest"
+      ],
+      "records": [],
+      "expected": {
+        "keys": [
+          {
+            "id": "foo-1.2-latest",
+            "key": "foo-1-2",
+            "exactKey": "foo-1.2-latest"
+          },
+          {
+            "id": "foo-1.2-20260101-latest",
+            "key": "foo-1-2-20260101",
+            "exactKey": "foo-1.2-20260101-latest"
+          }
+        ]
+      }
+    },
+    {
+      "name": "R01 today: hourly buckets, skips counted",
+      "kind": "report",
+      "options": {
+        "range": "TODAY",
+        "timezone": "UTC",
+        "now": "2026-11-28T12:00:00+00:00",
+        "groupBy": "PROVIDER"
+      },
+      "records": [
+        {
+          "at": "2026-11-28T01:15:00+00:00",
+          "session": "a",
+          "providerType": "anthropic",
+          "usage": {
+            "inputTokens": 100,
+            "outputTokens": 10,
+            "cacheReadTokens": 5,
+            "cacheReported": true
+          }
+        },
+        {
+          "at": "2026-11-28T01:45:00+00:00",
+          "session": "a",
+          "providerType": "anthropic",
+          "usage": {
+            "inputTokens": 200,
+            "outputTokens": 20,
+            "cacheReadTokens": 7,
+            "cacheReported": true
+          }
+        },
+        {
+          "at": "2026-11-28T05:30:00+00:00",
+          "session": "b",
+          "providerType": "openai",
+          "usage": {
+            "inputTokens": 300,
+            "outputTokens": 30
+          }
+        },
+        {
+          "at": "2026-11-28T06:00:00+00:00",
+          "session": "b",
+          "providerType": "openai",
+          "usage": "{broken"
+        },
+        {
+          "at": "2026-11-28T06:05:00+00:00",
+          "session": "b",
+          "providerType": "openai",
+          "usage": null
+        },
+        {
+          "at": "2026-11-28T07:00:00+00:00",
+          "session": "c",
+          "providerType": "openai",
+          "usage": {
+            "inputTokens": 900,
+            "outputTokens": 90,
+            "copied": true
+          }
+        },
+        {
+          "at": "2026-11-27T23:30:00+00:00",
+          "session": "d",
+          "providerType": "openai",
+          "usage": {
+            "inputTokens": 500,
+            "outputTokens": 50
+          }
+        }
+      ],
+      "expected": {
+        "range": {
+          "start": "2026-11-28T00:00:00+00:00",
+          "end": "2026-11-29T00:00:00+00:00"
+        },
+        "granularity": "hour",
+        "skipped": {
+          "copied": 1,
+          "invalid": 1,
+          "noUsage": 1
+        },
+        "totals": {
+          "input": 600,
+          "cacheRead": 12,
+          "cacheWrite": 0,
+          "output": 60,
+          "total": 672,
+          "nonCached": 660,
+          "reasoningComplete": false,
+          "hitNum": 12,
+          "hitDen": 312,
+          "hitRate": 0.038462,
+          "cacheBasis": 0.509804
+        },
+        "activeDays": 1,
+        "sessions": 2,
+        "calendarDays": 1,
+        "dailyAvg": 672.0,
+        "series": [
+          {
+            "start": "2026-11-28T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-28T01:00:00+00:00",
+            "total": 342
+          },
+          {
+            "start": "2026-11-28T02:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-28T03:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-28T04:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-28T05:00:00+00:00",
+            "total": 330
+          },
+          {
+            "start": "2026-11-28T06:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-28T07:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-28T08:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-28T09:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-28T10:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-28T11:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-28T12:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-28T13:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-28T14:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-28T15:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-28T16:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-28T17:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-28T18:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-28T19:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-28T20:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-28T21:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-28T22:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-28T23:00:00+00:00",
+            "total": 0
+          }
+        ],
+        "seriesEnd": "2026-11-29T00:00:00+00:00",
+        "groups": [
+          {
+            "key": "anthropic",
+            "total": 342,
+            "label": "anthropic",
+            "hitNum": 12,
+            "hitDen": 312,
+            "hitRate": 0.038462
+          },
+          {
+            "key": "openai",
+            "total": 330,
+            "label": "openai",
+            "hitNum": 0,
+            "hitDen": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "R02 last 7 days: daily buckets in a +02:00 zone",
+      "kind": "report",
+      "options": {
+        "range": "LAST_7_DAYS",
+        "timezone": "Africa/Cairo",
+        "now": "2026-11-28T12:00:00+02:00",
+        "groupBy": "PROVIDER"
+      },
+      "records": [
+        {
+          "at": "2026-11-22T23:30:00+02:00",
+          "session": "a",
+          "providerType": "anthropic",
+          "usage": {
+            "inputTokens": 10,
+            "outputTokens": 1
+          }
+        },
+        {
+          "at": "2026-11-22T00:30:00+02:00",
+          "session": "a",
+          "providerType": "anthropic",
+          "usage": {
+            "inputTokens": 100,
+            "outputTokens": 10
+          }
+        },
+        {
+          "at": "2026-11-21T23:59:00+02:00",
+          "session": "a",
+          "providerType": "anthropic",
+          "usage": {
+            "inputTokens": 999,
+            "outputTokens": 99
+          }
+        },
+        {
+          "at": "2026-11-25T10:00:00+02:00",
+          "session": "b",
+          "providerType": "gemini",
+          "usage": {
+            "inputTokens": 400,
+            "outputTokens": 40,
+            "reasoningTokens": 8
+          }
+        },
+        {
+          "at": "2026-11-28T00:30:00+02:00",
+          "session": "b",
+          "providerType": "gemini",
+          "usage": {
+            "inputTokens": 60,
+            "outputTokens": 6,
+            "reasoningTokens": 2
+          }
+        }
+      ],
+      "expected": {
+        "range": {
+          "start": "2026-11-22T00:00:00+02:00",
+          "end": "2026-11-29T00:00:00+02:00"
+        },
+        "granularity": "day",
+        "skipped": {
+          "copied": 0,
+          "invalid": 0,
+          "noUsage": 0
+        },
+        "totals": {
+          "input": 570,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "output": 57,
+          "total": 627,
+          "nonCached": 627,
+          "reasoningComplete": false,
+          "hitNum": 0,
+          "hitDen": 0,
+          "reasoning": 10,
+          "cacheBasis": 0.0
+        },
+        "activeDays": 3,
+        "sessions": 2,
+        "calendarDays": 7,
+        "dailyAvg": 89.571429,
+        "series": [
+          {
+            "start": "2026-11-22T00:00:00+02:00",
+            "total": 121
+          },
+          {
+            "start": "2026-11-23T00:00:00+02:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-24T00:00:00+02:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-25T00:00:00+02:00",
+            "total": 440
+          },
+          {
+            "start": "2026-11-26T00:00:00+02:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-27T00:00:00+02:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-28T00:00:00+02:00",
+            "total": 66
+          }
+        ],
+        "seriesEnd": "2026-11-29T00:00:00+02:00",
+        "groups": [
+          {
+            "key": "gemini",
+            "total": 506,
+            "label": "gemini",
+            "hitNum": 0,
+            "hitDen": 0
+          },
+          {
+            "key": "anthropic",
+            "total": 121,
+            "label": "anthropic",
+            "hitNum": 0,
+            "hitDen": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "R03 last 30 days: only the tail counts",
+      "kind": "report",
+      "options": {
+        "range": "LAST_30_DAYS",
+        "timezone": "UTC",
+        "now": "2026-11-28T12:00:00+00:00",
+        "groupBy": "PROVIDER"
+      },
+      "records": [
+        {
+          "at": "2026-11-01T12:00:00+00:00",
+          "session": "a",
+          "providerType": "anthropic",
+          "usage": {
+            "inputTokens": 1000,
+            "outputTokens": 100
+          }
+        },
+        {
+          "at": "2026-10-31T12:00:00+00:00",
+          "session": "a",
+          "providerType": "anthropic",
+          "usage": {
+            "inputTokens": 2000,
+            "outputTokens": 200
+          }
+        },
+        {
+          "at": "2026-11-28T01:00:00+00:00",
+          "session": "a",
+          "providerType": "anthropic",
+          "usage": {
+            "inputTokens": 4,
+            "outputTokens": 1
+          }
+        }
+      ],
+      "expected": {
+        "range": {
+          "start": "2026-10-30T00:00:00+00:00",
+          "end": "2026-11-29T00:00:00+00:00"
+        },
+        "granularity": "day",
+        "skipped": {
+          "copied": 0,
+          "invalid": 0,
+          "noUsage": 0
+        },
+        "totals": {
+          "input": 3004,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "output": 301,
+          "total": 3305,
+          "nonCached": 3305,
+          "reasoningComplete": false,
+          "hitNum": 0,
+          "hitDen": 0,
+          "cacheBasis": 0.0
+        },
+        "activeDays": 3,
+        "sessions": 1,
+        "calendarDays": 30,
+        "dailyAvg": 110.166667,
+        "series": [
+          {
+            "start": "2026-10-30T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-10-31T00:00:00+00:00",
+            "total": 2200
+          },
+          {
+            "start": "2026-11-01T00:00:00+00:00",
+            "total": 1100
+          },
+          {
+            "start": "2026-11-02T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-03T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-04T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-05T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-06T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-07T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-08T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-09T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-10T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-11T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-12T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-13T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-14T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-15T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-16T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-17T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-18T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-19T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-20T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-21T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-22T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-23T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-24T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-25T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-26T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-27T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-28T00:00:00+00:00",
+            "total": 5
+          }
+        ],
+        "seriesEnd": "2026-11-29T00:00:00+00:00",
+        "groups": [
+          {
+            "key": "anthropic",
+            "total": 3305,
+            "label": "anthropic",
+            "hitNum": 0,
+            "hitDen": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "R04 all within 60 days: daily granularity, range from the oldest row",
+      "kind": "report",
+      "options": {
+        "range": "ALL",
+        "timezone": "UTC",
+        "now": "2026-11-28T12:00:00+00:00",
+        "groupBy": "PROVIDER"
+      },
+      "records": [
+        {
+          "at": "2026-11-10T08:00:00+00:00",
+          "session": "a",
+          "providerType": "anthropic",
+          "usage": {
+            "inputTokens": 10,
+            "outputTokens": 1
+          }
+        },
+        {
+          "at": "2026-11-20T08:00:00+00:00",
+          "session": "a",
+          "providerType": "anthropic",
+          "usage": {
+            "inputTokens": 20,
+            "outputTokens": 2
+          }
+        }
+      ],
+      "expected": {
+        "range": {
+          "start": "2026-11-10T00:00:00+00:00",
+          "end": "2026-11-29T00:00:00+00:00"
+        },
+        "granularity": "day",
+        "skipped": {
+          "copied": 0,
+          "invalid": 0,
+          "noUsage": 0
+        },
+        "totals": {
+          "input": 30,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "output": 3,
+          "total": 33,
+          "nonCached": 33,
+          "reasoningComplete": false,
+          "hitNum": 0,
+          "hitDen": 0,
+          "cacheBasis": 0.0
+        },
+        "activeDays": 2,
+        "sessions": 1,
+        "calendarDays": 19,
+        "dailyAvg": 1.736842,
+        "series": [
+          {
+            "start": "2026-11-10T00:00:00+00:00",
+            "total": 11
+          },
+          {
+            "start": "2026-11-11T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-12T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-13T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-14T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-15T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-16T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-17T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-18T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-19T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-20T00:00:00+00:00",
+            "total": 22
+          },
+          {
+            "start": "2026-11-21T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-22T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-23T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-24T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-25T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-26T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-27T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-28T00:00:00+00:00",
+            "total": 0
+          }
+        ],
+        "seriesEnd": "2026-11-29T00:00:00+00:00",
+        "groups": [
+          {
+            "key": "anthropic",
+            "total": 33,
+            "label": "anthropic",
+            "hitNum": 0,
+            "hitDen": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "R05 all over 60 days: weekly buckets from Monday",
+      "kind": "report",
+      "options": {
+        "range": "ALL",
+        "timezone": "UTC",
+        "now": "2026-11-28T12:00:00+00:00",
+        "groupBy": "PROVIDER",
+        "firstWeekday": "monday"
+      },
+      "records": [
+        {
+          "at": "2026-09-01T08:00:00+00:00",
+          "session": "a",
+          "providerType": "anthropic",
+          "usage": {
+            "inputTokens": 10,
+            "outputTokens": 1
+          }
+        },
+        {
+          "at": "2026-11-27T08:00:00+00:00",
+          "session": "a",
+          "providerType": "anthropic",
+          "usage": {
+            "inputTokens": 20,
+            "outputTokens": 2
+          }
+        }
+      ],
+      "expected": {
+        "range": {
+          "start": "2026-09-01T00:00:00+00:00",
+          "end": "2026-11-29T00:00:00+00:00"
+        },
+        "granularity": "week",
+        "skipped": {
+          "copied": 0,
+          "invalid": 0,
+          "noUsage": 0
+        },
+        "totals": {
+          "input": 30,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "output": 3,
+          "total": 33,
+          "nonCached": 33,
+          "reasoningComplete": false,
+          "hitNum": 0,
+          "hitDen": 0,
+          "cacheBasis": 0.0
+        },
+        "activeDays": 2,
+        "sessions": 1,
+        "calendarDays": 89,
+        "dailyAvg": 0.370787,
+        "series": [
+          {
+            "start": "2026-08-31T00:00:00+00:00",
+            "total": 11
+          },
+          {
+            "start": "2026-09-07T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-09-14T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-09-21T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-09-28T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-10-05T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-10-12T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-10-19T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-10-26T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-02T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-09T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-16T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-23T00:00:00+00:00",
+            "total": 22
+          }
+        ],
+        "seriesEnd": "2026-11-30T00:00:00+00:00",
+        "groups": [
+          {
+            "key": "anthropic",
+            "total": 33,
+            "label": "anthropic",
+            "hitNum": 0,
+            "hitDen": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "R06 all over 26 weeks: monthly buckets, Sunday weeks do not apply",
+      "kind": "report",
+      "options": {
+        "range": "ALL",
+        "timezone": "UTC",
+        "now": "2026-11-28T12:00:00+00:00",
+        "groupBy": "PROVIDER",
+        "firstWeekday": "sunday"
+      },
+      "records": [
+        {
+          "at": "2025-01-15T08:00:00+00:00",
+          "session": "a",
+          "providerType": "anthropic",
+          "usage": {
+            "inputTokens": 10,
+            "outputTokens": 1
+          }
+        },
+        {
+          "at": "2026-11-27T08:00:00+00:00",
+          "session": "a",
+          "providerType": "anthropic",
+          "usage": {
+            "inputTokens": 20,
+            "outputTokens": 2
+          }
+        }
+      ],
+      "expected": {
+        "range": {
+          "start": "2025-01-15T00:00:00+00:00",
+          "end": "2026-11-29T00:00:00+00:00"
+        },
+        "granularity": "month",
+        "skipped": {
+          "copied": 0,
+          "invalid": 0,
+          "noUsage": 0
+        },
+        "totals": {
+          "input": 30,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "output": 3,
+          "total": 33,
+          "nonCached": 33,
+          "reasoningComplete": false,
+          "hitNum": 0,
+          "hitDen": 0,
+          "cacheBasis": 0.0
+        },
+        "activeDays": 2,
+        "sessions": 1,
+        "calendarDays": 683,
+        "dailyAvg": 0.048316,
+        "series": [
+          {
+            "start": "2025-01-01T00:00:00+00:00",
+            "total": 11
+          },
+          {
+            "start": "2025-02-01T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2025-03-01T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2025-04-01T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2025-05-01T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2025-06-01T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2025-07-01T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2025-08-01T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2025-09-01T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2025-10-01T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2025-11-01T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2025-12-01T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-01-01T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-02-01T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-03-01T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-04-01T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-05-01T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-06-01T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-07-01T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-08-01T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-09-01T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-10-01T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-01T00:00:00+00:00",
+            "total": 22
+          }
+        ],
+        "seriesEnd": "2026-12-01T00:00:00+00:00",
+        "groups": [
+          {
+            "key": "anthropic",
+            "total": 33,
+            "label": "anthropic",
+            "hitNum": 0,
+            "hitDen": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "R07 provider groups: live, removed, unrecorded and unknown instances",
+      "kind": "report",
+      "options": {
+        "range": "LAST_7_DAYS",
+        "timezone": "UTC",
+        "now": "2026-11-28T12:00:00+00:00",
+        "groupBy": "PROVIDER",
+        "liveInstances": [
+          {
+            "id": "inst-1",
+            "providerType": "anthropic",
+            "name": "Work Anthropic"
+          }
+        ]
+      },
+      "records": [
+        {
+          "at": "2026-11-27T10:00:00+00:00",
+          "session": "a",
+          "providerInstanceId": "inst-1",
+          "usage": {
+            "inputTokens": 100,
+            "outputTokens": 10
+          }
+        },
+        {
+          "at": "2026-11-27T11:00:00+00:00",
+          "session": "a",
+          "providerInstanceId": "inst-old",
+          "usage": {
+            "inputTokens": 50,
+            "outputTokens": 5
+          }
+        },
+        {
+          "at": "2026-11-27T12:00:00+00:00",
+          "session": "b",
+          "providerType": "anthropic",
+          "usage": {
+            "inputTokens": 25,
+            "outputTokens": 2
+          }
+        },
+        {
+          "at": "2026-11-27T13:00:00+00:00",
+          "session": "c",
+          "providerType": "openai",
+          "usage": {
+            "inputTokens": 70,
+            "outputTokens": 7
+          }
+        }
+      ],
+      "expected": {
+        "range": {
+          "start": "2026-11-22T00:00:00+00:00",
+          "end": "2026-11-29T00:00:00+00:00"
+        },
+        "granularity": "day",
+        "skipped": {
+          "copied": 0,
+          "invalid": 0,
+          "noUsage": 0
+        },
+        "totals": {
+          "input": 245,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "output": 24,
+          "total": 269,
+          "nonCached": 269,
+          "reasoningComplete": false,
+          "hitNum": 0,
+          "hitDen": 0,
+          "cacheBasis": 0.0
+        },
+        "activeDays": 1,
+        "sessions": 3,
+        "calendarDays": 7,
+        "dailyAvg": 38.428571,
+        "series": [
+          {
+            "start": "2026-11-22T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-23T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-24T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-25T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-26T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-27T00:00:00+00:00",
+            "total": 269
+          },
+          {
+            "start": "2026-11-28T00:00:00+00:00",
+            "total": 0
+          }
+        ],
+        "seriesEnd": "2026-11-29T00:00:00+00:00",
+        "groups": [
+          {
+            "key": "anthropic",
+            "total": 137,
+            "label": "anthropic",
+            "hitNum": 0,
+            "hitDen": 0,
+            "children": [
+              {
+                "key": "inst-1",
+                "total": 110,
+                "label": "Work Anthropic",
+                "hitNum": 0,
+                "hitDen": 0
+              },
+              {
+                "key": "unrecorded",
+                "total": 27,
+                "hitNum": 0,
+                "hitDen": 0
+              }
+            ]
+          },
+          {
+            "key": "openai",
+            "total": 77,
+            "label": "openai",
+            "hitNum": 0,
+            "hitDen": 0
+          },
+          {
+            "key": "unknown",
+            "total": 55,
+            "hitNum": 0,
+            "hitDen": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "R08 model groups: snapshots fold under the merged key, latest row labels",
+      "kind": "report",
+      "options": {
+        "range": "LAST_7_DAYS",
+        "timezone": "UTC",
+        "now": "2026-11-28T12:00:00+00:00",
+        "groupBy": "MODEL"
+      },
+      "records": [
+        {
+          "at": "2026-11-26T10:00:00+00:00",
+          "session": "a",
+          "modelId": "claude-3.5-sonnet-20241022",
+          "modelDisplayName": "Claude Sonnet",
+          "providerType": "anthropic",
+          "usage": {
+            "inputTokens": 100,
+            "outputTokens": 10
+          }
+        },
+        {
+          "at": "2026-11-27T10:00:00+00:00",
+          "session": "a",
+          "modelId": "claude-3.5-sonnet",
+          "modelDisplayName": "Claude 3.5 Sonnet",
+          "providerType": "anthropic",
+          "usage": {
+            "inputTokens": 200,
+            "outputTokens": 20
+          }
+        },
+        {
+          "at": "2026-11-27T12:00:00+00:00",
+          "session": "b",
+          "modelId": "gpt-4.1-mini",
+          "providerType": "openai",
+          "usage": {
+            "inputTokens": 50,
+            "outputTokens": 5
+          }
+        },
+        {
+          "at": "2026-11-27T13:00:00+00:00",
+          "session": "c",
+          "sessionModelId": "ollama/qwq:32b",
+          "usage": {
+            "inputTokens": 30,
+            "outputTokens": 3
+          }
+        },
+        {
+          "at": "2026-11-27T14:00:00+00:00",
+          "session": "d",
+          "usage": {
+            "inputTokens": 7,
+            "outputTokens": 1
+          }
+        }
+      ],
+      "expected": {
+        "range": {
+          "start": "2026-11-22T00:00:00+00:00",
+          "end": "2026-11-29T00:00:00+00:00"
+        },
+        "granularity": "day",
+        "skipped": {
+          "copied": 0,
+          "invalid": 0,
+          "noUsage": 0
+        },
+        "totals": {
+          "input": 387,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "output": 39,
+          "total": 426,
+          "nonCached": 426,
+          "reasoningComplete": false,
+          "hitNum": 0,
+          "hitDen": 0,
+          "cacheBasis": 0.0
+        },
+        "activeDays": 2,
+        "sessions": 4,
+        "calendarDays": 7,
+        "dailyAvg": 60.857143,
+        "series": [
+          {
+            "start": "2026-11-22T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-23T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-24T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-25T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-26T00:00:00+00:00",
+            "total": 110
+          },
+          {
+            "start": "2026-11-27T00:00:00+00:00",
+            "total": 316
+          },
+          {
+            "start": "2026-11-28T00:00:00+00:00",
+            "total": 0
+          }
+        ],
+        "seriesEnd": "2026-11-29T00:00:00+00:00",
+        "groups": [
+          {
+            "key": "claude-3-5-sonnet",
+            "total": 330,
+            "label": "Claude 3.5 Sonnet",
+            "hitNum": 0,
+            "hitDen": 0,
+            "rawIds": [
+              "claude-3.5-sonnet",
+              "claude-3.5-sonnet-20241022"
+            ]
+          },
+          {
+            "key": "gpt-4-1-mini",
+            "total": 55,
+            "label": "gpt-4.1-mini",
+            "hitNum": 0,
+            "hitDen": 0,
+            "rawIds": [
+              "gpt-4.1-mini"
+            ]
+          },
+          {
+            "key": "qwq:32b",
+            "total": 33,
+            "label": "ollama/qwq:32b",
+            "hitNum": 0,
+            "hitDen": 0,
+            "rawIds": [
+              "ollama/qwq:32b"
+            ]
+          },
+          {
+            "key": "",
+            "total": 8,
+            "hitNum": 0,
+            "hitDen": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "R09 cache capability: cohort inference and the hit-rate basis",
+      "kind": "report",
+      "options": {
+        "range": "LAST_7_DAYS",
+        "timezone": "UTC",
+        "now": "2026-11-28T12:00:00+00:00",
+        "groupBy": "PROVIDER"
+      },
+      "records": [
+        {
+          "at": "2026-11-27T10:00:00+00:00",
+          "session": "a",
+          "providerType": "anthropic",
+          "modelId": "m-x",
+          "usage": {
+            "inputTokens": 100,
+            "cacheReadTokens": 40,
+            "outputTokens": 10
+          }
+        },
+        {
+          "at": "2026-11-27T11:00:00+00:00",
+          "session": "a",
+          "providerType": "anthropic",
+          "modelId": "m-x",
+          "usage": {
+            "inputTokens": 100,
+            "outputTokens": 10
+          }
+        },
+        {
+          "at": "2026-11-27T12:00:00+00:00",
+          "session": "b",
+          "providerType": "openai",
+          "modelId": "m-y",
+          "usage": {
+            "inputTokens": 100,
+            "outputTokens": 10,
+            "cacheReported": false
+          }
+        },
+        {
+          "at": "2026-11-27T13:00:00+00:00",
+          "session": "c",
+          "providerType": "gemini",
+          "modelId": "m-z",
+          "usage": {
+            "inputTokens": 100,
+            "outputTokens": 10,
+            "reasoningTokens": 4
+          }
+        },
+        {
+          "at": "2026-11-27T14:00:00+00:00",
+          "session": "c",
+          "providerType": "gemini",
+          "modelId": "m-z",
+          "usage": {
+            "inputTokens": 100,
+            "outputTokens": 10,
+            "reasoningTokens": 6
+          }
+        }
+      ],
+      "expected": {
+        "range": {
+          "start": "2026-11-22T00:00:00+00:00",
+          "end": "2026-11-29T00:00:00+00:00"
+        },
+        "granularity": "day",
+        "skipped": {
+          "copied": 0,
+          "invalid": 0,
+          "noUsage": 0
+        },
+        "totals": {
+          "input": 500,
+          "cacheRead": 40,
+          "cacheWrite": 0,
+          "output": 50,
+          "total": 590,
+          "nonCached": 550,
+          "reasoningComplete": false,
+          "hitNum": 40,
+          "hitDen": 240,
+          "reasoning": 10,
+          "hitRate": 0.166667,
+          "cacheBasis": 0.444444
+        },
+        "activeDays": 1,
+        "sessions": 3,
+        "calendarDays": 7,
+        "dailyAvg": 84.285714,
+        "series": [
+          {
+            "start": "2026-11-22T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-23T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-24T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-25T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-26T00:00:00+00:00",
+            "total": 0
+          },
+          {
+            "start": "2026-11-27T00:00:00+00:00",
+            "total": 590
+          },
+          {
+            "start": "2026-11-28T00:00:00+00:00",
+            "total": 0
+          }
+        ],
+        "seriesEnd": "2026-11-29T00:00:00+00:00",
+        "groups": [
+          {
+            "key": "anthropic",
+            "total": 260,
+            "label": "anthropic",
+            "hitNum": 40,
+            "hitDen": 240,
+            "hitRate": 0.166667
+          },
+          {
+            "key": "gemini",
+            "total": 220,
+            "label": "gemini",
+            "hitNum": 0,
+            "hitDen": 0
+          },
+          {
+            "key": "openai",
+            "total": 110,
+            "label": "openai",
+            "hitNum": 0,
+            "hitDen": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "R10 nothing countable: null range, no granularity",
+      "kind": "report",
+      "options": {
+        "range": "ALL",
+        "timezone": "UTC",
+        "now": "2026-11-28T12:00:00+00:00",
+        "groupBy": "PROVIDER"
+      },
+      "records": [
+        {
+          "at": "2026-11-27T10:00:00+00:00",
+          "session": "a",
+          "usage": null
+        },
+        {
+          "at": "2026-11-27T11:00:00+00:00",
+          "session": "a",
+          "usage": "{broken"
+        },
+        {
+          "at": "2026-11-27T12:00:00+00:00",
+          "session": "a",
+          "usage": {
+            "inputTokens": 5,
+            "outputTokens": 1,
+            "copied": true
+          }
+        }
+      ],
+      "expected": {
+        "range": null,
+        "granularity": null,
+        "skipped": {
+          "copied": 1,
+          "invalid": 1,
+          "noUsage": 1
+        },
+        "totals": {
+          "input": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "output": 0,
+          "total": 0,
+          "nonCached": 0,
+          "reasoningComplete": false,
+          "hitNum": 0,
+          "hitDen": 0
+        },
+        "activeDays": 0,
+        "sessions": 0,
+        "calendarDays": 0,
+        "series": [],
+        "seriesEnd": null,
+        "groups": []
+      }
+    }
+  ]
+}
