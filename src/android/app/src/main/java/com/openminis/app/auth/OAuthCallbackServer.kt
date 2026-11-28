@@ -230,16 +230,27 @@ class OAuthCallbackServer(
         // the bind ran on the accept thread, the first connection could be
         // refused before the socket existed - the sign-in then hung until the
         // callback timeout even though the user answered.
+        // A restart on the same port can also arrive while the kernel or the
+        // dying accept thread has not quite released the previous socket, so
+        // retry briefly before declaring the port unavailable.
         val portsToTry = listOf(port) + fallbackPorts
+        val bindDeadline = System.currentTimeMillis() + 1_000
         var bound = false
-        for (p in portsToTry) {
-            try {
-                serverSocket = ServerSocket(p)
-                boundPort = p
-                bound = true
+        while (!bound) {
+            for (p in portsToTry) {
+                try {
+                    serverSocket = ServerSocket(p)
+                    boundPort = p
+                    bound = true
+                    break
+                } catch (e: java.net.BindException) {
+                    Log.w(TAG, "Port $p in use, trying next...")
+                }
+            }
+            if (!bound && System.currentTimeMillis() < bindDeadline) {
+                Thread.sleep(25)
+            } else {
                 break
-            } catch (e: java.net.BindException) {
-                Log.w(TAG, "Port $p in use, trying next...")
             }
         }
         if (!bound) {
