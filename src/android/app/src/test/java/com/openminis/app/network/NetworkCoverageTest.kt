@@ -199,6 +199,8 @@ class NetworkCoverageTest {
             // MCPOAuthController's own default client is unused in the app: the
             // screen injects mcpOAuthHttp (NetworkHttp.following, NetworkFollowingClientTest).
             "mcp/oauth/MCPOAuthController.kt", "ui/settings/MCPIntegrationsScreen.kt",
+            // Probes the user-supplied Ollama address through NetworkHttp.client (default tag).
+            "ui/settings/OllamaSetupScreen.kt",
             // The module itself.
             "network/NetworkHttp.kt", "network/NetworkUrlRequest.kt",
         )

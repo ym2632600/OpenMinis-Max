@@ -30,6 +30,27 @@ TIMEOUT_SECONDS = 300  # 5 min
 _ENV_RE = re.compile(r"\$\$?\{?([A-Za-z_][A-Za-z0-9_]*)\}?")
 
 
+MCP_PROXY_ENV = "MINIS_MCP_PROXY"
+
+
+def proxy_kwargs(url, env=None):
+    """httpx keyword arguments routing a request to `url` per the MCP scope."""
+    proxy = (os.environ if env is None else env).get(MCP_PROXY_ENV, "").strip()
+    if not proxy:
+        return {}
+    from urllib.parse import urlsplit
+    try:
+        host = (urlsplit(url).hostname or "").lower()
+    except ValueError:
+        host = ""
+    if host in ("localhost", "::1") or host.startswith("127."):
+        return {"trust_env": False}
+    version = tuple(int(p) for p in re.findall(r"\d+", getattr(httpx, "__version__", "0"))[:2]) if httpx else (0,)
+    # `proxy=` since httpx 0.26; `proxies=` before (removed in 0.28).
+    key = "proxy" if version >= (0, 26) else "proxies"
+    return {key: proxy, "trust_env": False}
+
+
 class MCPError(Exception):
     def __init__(self, code, message):
         super().__init__(message)

@@ -101,7 +101,7 @@ class SubAgentToolSchemaTest {
     fun `property ordering matches the iOS contract`() {
         assertEquals(
             listOf(
-                "tool_title", "action", "task", "agent", "model_choice", "context",
+                "tool_title", "action", "task", "agent", "team", "model_choice", "context",
                 "max_minutes", "wait", "progress_report", "job_id", "message",
                 "child_session_id",
             ),

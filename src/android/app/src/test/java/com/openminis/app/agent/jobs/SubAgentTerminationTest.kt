@@ -251,11 +251,11 @@ class SubAgentTerminationTest {
     @Test fun `source - every runner path records the termination and the start writes running`() {
         val vm = ProductionSources.read("ui/chat/ChatViewModel.kt")
         assertEquals("wait (incl. cancel) + background + resume", 4, Regex("recordChildTermination\\(\\s*childVm,").findAll(vm).count())
-        assertEquals("wait mode (normal + cancel) is inline", 2, Regex("Delivery\\.INLINE").findAll(vm).count())
-        assertEquals("begin on a fresh run and a resume", 2, Regex("SubAgentTerminationStore\\.shared\\.begin\\(").findAll(vm).count())
+        assertEquals("wait (incl. cancel) + background + resume, solo and team", 4, Regex("Delivery\\.INLINE").findAll(vm).count())
+        assertEquals("begin on a fresh run and a resume, solo and team", 4, Regex("SubAgentTerminationStore\\.shared\\.begin\\(").findAll(vm).count())
         assertEquals("background and resume hooks start pending", 2, Regex("Delivery\\.PENDING").findAll(vm).count())
         assertTrue(vm.contains("finalStatus = hr.reportedStatus(finalStatus, facts.lastText, termination)"))
-        assertEquals("all three payloads carry it", 3, Regex("termination = termination,").findAll(vm).count())
+        assertEquals("all five payloads carry it", 5, Regex("termination = termination,").findAll(vm).count())
     }
 
     @Test fun `source - the dispatcher records every delivery outcome`() {
