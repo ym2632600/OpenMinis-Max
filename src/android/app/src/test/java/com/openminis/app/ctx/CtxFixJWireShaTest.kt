@@ -344,8 +344,22 @@ class CtxFixJWireShaTest(private val id: String) {
     /** One provider body at a time: a C24 body is ~29 MB of base64, so none is kept. */
     private fun hashPhase(name: String, s: CtxSession, out: MutableMap<String, String>): com.openminis.app.ui.chat.RequestContextBuilder.RequestContext {
         val ctx = s.request()
-        for (p in CtxProvider.entries) out["$id.$name.${p.id}"] = hash(CtxSession.wire(p, ctx.messages), s.root.absolutePath)
+        for (p in CtxProvider.entries) {
+            val key = "$id.$name.${p.id}"
+            val body = CtxSession.wire(p, ctx.messages)
+            val h = hash(body, s.root.absolutePath)
+            out[key] = h
+            if (BEFORE[key] != h && !CHANGED_BY_FIX.containsKey(key)) {
+                println("[WIRE-DIFF] $key " + truncated(body.toString().replace(s.root.absolutePath, "<ROOT>")))
+            }
+        }
         return ctx
+    }
+
+    /** Long runs (base64 image data) are collapsed so a drift dump stays readable. */
+    private fun truncated(json: String): String {
+        val long = Regex("[A-Za-z0-9+/=_-]{160,}")
+        return long.replace(json) { m -> m.value.take(80) + "…<len=" + m.value.length + ">" }
     }
 
     @Test fun `only the bodies the fixes target differ from before`() {

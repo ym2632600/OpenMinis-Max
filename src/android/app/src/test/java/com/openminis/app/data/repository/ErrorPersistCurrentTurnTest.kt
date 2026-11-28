@@ -98,8 +98,10 @@ class ErrorPersistCurrentTurnTest {
                 throw UnsupportedOperationException("fake db: expenseDao")
             override fun createOpenHelper(config: androidx.room.DatabaseConfiguration): androidx.sqlite.db.SupportSQLiteOpenHelper =
                 throw UnsupportedOperationException("fake db: createOpenHelper")
+            // RoomDatabase's constructor calls createInvalidationTracker(),
+            // so the fake must return a real one (no tables observed).
             override fun createInvalidationTracker(): androidx.room.InvalidationTracker =
-                throw UnsupportedOperationException("fake db: createInvalidationTracker")
+                androidx.room.InvalidationTracker(this)
             override fun clearAllTables() =
                 throw UnsupportedOperationException("fake db: clearAllTables")
         }
