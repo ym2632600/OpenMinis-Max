@@ -71,7 +71,10 @@ class CameraOffloadHandlerTest {
         SessionActivityTracker.setCameraSuppressActive(false)
     }
 
-    private fun run(system: CameraSystem, sessionId: String? = null, vararg argv: String): NativeOffloadResult =
+    private fun run(system: CameraSystem, vararg argv: String): NativeOffloadResult =
+        runAs(null, system, *argv)
+
+    private fun runAs(sessionId: String?, system: CameraSystem, vararg argv: String): NativeOffloadResult =
         CameraOffloadHandler(context, system).handle(
             NativeOffloadRequest(
                 pid = 1,
@@ -181,7 +184,7 @@ class CameraOffloadHandlerTest {
         val system = FakeCameraSystem().apply {
             captureResult = CameraCaptureActivity.CameraCaptureResult.Success(photo, photoUri)
         }
-        val result = run(system, sessionId = "test-session")
+        val result = runAs("test-session", system)
         assertEquals(0, result.exitCode)
         val body = json(result)
         assertEquals("/var/minis/attachments/${system.photo.name}", body.getString("path"))
@@ -204,7 +207,7 @@ class CameraOffloadHandlerTest {
         val system = FakeCameraSystem().apply {
             captureResult = CameraCaptureActivity.CameraCaptureResult.Success(photo, photoUri)
         }
-        val result = run(system, sessionId = null)
+        val result = runAs(null, system)
         assertEquals(0, result.exitCode)
         val body = json(result)
         assertEquals(system.photo.absolutePath, body.getString("path"))

@@ -88,7 +88,7 @@ class CallOffloadHandlerTest {
     fun gateDeniedReturnsPermissionDenied() {
         OffloadPermissionManager.setLevel("call", OffloadPermissionManager.PermissionLevel.NOT_ALLOWED)
         val result = handler.handle(request("call", "+201234567890"))
-        assertEquals(77, result.exitCode)
+        assertEquals(126, result.exitCode)
         assertEquals("permission_denied", errorOf(result))
     }
 

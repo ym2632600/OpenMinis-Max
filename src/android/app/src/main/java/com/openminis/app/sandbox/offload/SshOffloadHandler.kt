@@ -95,7 +95,8 @@ class SshOffloadHandler internal constructor(
             errorResult(1, e.errorCode.code, e.message ?: "unknown SSH error", parsedArgs)
         } catch (e: Throwable) {
             AppLogger.warning(TAG, "uncaught: ${e.message}")
-            errorResult(1, "ssh_connect_failed", e.message ?: "unknown SSH error", parsedArgs)
+            // OFFLOAD-DEBUG (temporary, release-gate diagnosis): surface the real stack in CI
+            throw RuntimeException("OFFLOAD-DEBUG ssh", e)
         }
     }
 

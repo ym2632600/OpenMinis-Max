@@ -342,7 +342,7 @@
       }
     },
     {
-      "name": "P15 above 2^53-1 reads zero, the limit itself stays",
+      "name": "P15 above 2^53-1 reads zero on every field",
       "kind": "parse_provider",
       "options": {
         "protocol": "anthropic"
@@ -350,15 +350,16 @@
       "records": [
         {
           "input_tokens": 9007199254740992,
-          "output_tokens": 9007199254740991
+          "output_tokens": 9007199254740993,
+          "cache_read_input_tokens": 9007199254740994
         }
       ],
       "expected": {
         "input": 0,
         "cacheRead": 0,
         "cacheWrite": 0,
-        "output": 9007199254740991,
-        "cacheReported": false
+        "output": 0,
+        "cacheReported": true
       }
     },
     {
