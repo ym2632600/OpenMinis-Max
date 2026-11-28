@@ -96,3 +96,12 @@ jobs:
             || STATUS=$?
           cp app/provider-customization.properties.example app/provider-customization.properties
           exit $STATUS
+
+      - name: Upload unit-test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quick-test-reports
+          retention-days: 1
+          path: src/android/app/build/test-results/testGithubDebugUnitTest/
+          if-no-files-found: ignore

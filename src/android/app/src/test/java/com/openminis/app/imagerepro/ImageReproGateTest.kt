@@ -75,7 +75,7 @@ class ImageReproGateTest {
     @Test fun `N4 floor vs round - 1080x32768 is 66x2000 as an attachment, 65x2000 as a tool image`() {
         val vm = ProductionSources.read("ui/chat/ChatViewModel.kt")
         val tool = ProductionSources.read("tools/ReadImageTool.kt")
-        val resize = vm.substringAfter("private fun resizeJpegToMaxEdge(").substringBefore("\n    }\n")
+        val resize = ProductionSources.read("provider/ImageBudget.kt").substringAfter("fun resizeJpegToMaxEdge(").substringBefore("\n    }\n")
         for (src in listOf(resize, tool)) {
             assertTrue(src.contains("val w = (") && src.contains(" * scale).toInt()"))
         }
@@ -201,25 +201,19 @@ class ImageReproGateTest {
         assertEquals(ImageBudget.ImagePartId(System.identityHashCode(a)), ImageBudget.ImagePartId.of(a))
         assertNotEquals("equal content, distinct arrays → distinct ids (barring a hash collision)", ImageBudget.ImagePartId.of(a), ImageBudget.ImagePartId.of(b))
         assertEquals(ImageBudget.ImagePartId.of(a), ImageBudget.ImagePartId.of(a))
-        val vm = ProductionSources.read("ui/chat/ChatViewModel.kt")
-        val budget = vm.substringAfter("private fun applyRequestImageBudget(").substringBefore("\n    }\n")
-        assertTrue("planner input is the history's raw part bytes", budget.contains("ImageBudget.BudgetImage(part.data, part.linuxPath, part.mimeType)"))
-        assertFalse("no gate before the planner", budget.contains("prepareForUpload"))
-        assertTrue("only contentParts are scanned", budget.contains("msg.contentParts.forEachIndexed") && !budget.contains("imageParts"))
+        val vmBudget = ProductionSources.read("provider/ImageBudget.kt")
+        val plan = vmBudget.substringAfter("fun applyRequestBudget(").substringBefore("\n    }\n")
+        // [T-request-budget-post-gate] The planner measures each image by what
+        // the provider will send: the old P-a5 gap (pre-gate bytes) is closed.
+        assertTrue("planner measures the post-gate bytes", plan.contains("T-request-budget-post-gate"))
+        assertTrue("only contentParts are scanned", plan.contains("msg.contentParts.forEachIndexed") && !plan.contains("imageParts"))
     }
 
-    /** (B) P-a5: images the gate would send small are not elided by the request budget. */
-    @Ignore("known gap P-a5: planRequestBudget measures the pre-gate bytes (and keys by identityHashCode)")
-    @Test fun `desired - planner measures what the gate sends`() {
-        val vm = ProductionSources.read("ui/chat/ChatViewModel.kt")
-        val budget = vm.substringAfter("private fun applyRequestImageBudget(").substringBefore("\n    }\n")
-        assertTrue(budget.contains("prepareForUpload"))
-    }
+    /** (B) P-a5: closed by [T-request-budget-post-gate]; the (A) test above pins the post-gate planner. */
 
     // ── P-a6 / P-a7: decode path ────────────────────────────────────────────
 
     /** Files that decode image bytes (BrowserUseManager only captures and encodes a WebView bitmap). */
-    private val decodeFiles = listOf("provider/ImageBudget.kt", "tools/ReadImageTool.kt")
 
     /**
      * (A) P-a6, static half: no image path reads EXIF or uses ImageDecoder.
@@ -228,35 +222,39 @@ class ImageReproGateTest {
      * on the JVM; it was measured on a Pixel 4a.
      */
     @Test fun `P-a6 no decode path reads EXIF or uses ImageDecoder`() {
-        val vm = ProductionSources.read("ui/chat/ChatViewModel.kt")
-        val resize = vm.substringAfter("private fun resizeJpegToMaxEdge(").substringBefore("\n    }\n")
-        for (f in decodeFiles) {
-            val src = ProductionSources.read(f)
-            assertTrue("$f decodes with BitmapFactory", src.contains("BitmapFactory.decode"))
+        val budget = ProductionSources.read("provider/ImageBudget.kt")
+        val tool = ProductionSources.read("tools/ReadImageTool.kt")
+        // Production decodes live in AndroidImageCodec (ImageBudget.kt) behind
+        // the codec seam; ReadImageTool and the budget go through it.
+        assertTrue("AndroidImageCodec full-decodes with BitmapFactory",
+            budget.contains("override fun decode(input: ByteArray): Any? = BitmapFactory.decodeByteArray(input, 0, input.size)"))
+        assertTrue("AndroidImageCodec file-decodes with BitmapFactory",
+            budget.contains("override fun decodeFile(path: String): Any? = BitmapFactory.decodeFile(path)"))
+        assertTrue("ReadImageTool decodes through the codec", tool.contains("codec.decodeFile(file.absolutePath)"))
+        for ((name, src) in mapOf("provider/ImageBudget.kt" to budget, "tools/ReadImageTool.kt" to tool, "browser/BrowserUseManager.kt" to ProductionSources.read("browser/BrowserUseManager.kt"))) {
             for (token in listOf("ExifInterface", "ImageDecoder", "TAG_ORIENTATION")) {
-                assertFalse("$f uses $token", src.contains(token))
+                assertFalse("$name uses $token", src.contains(token))
             }
         }
+        val resize = budget.substringAfter("fun resizeJpegToMaxEdge(").substringBefore("\n    }\n")
         assertFalse(resize.contains("Exif") || resize.contains("ImageDecoder"))
-        val browser = ProductionSources.read("browser/BrowserUseManager.kt")
-        assertFalse(browser.contains("ExifInterface") || browser.contains("ImageDecoder"))
         // Transparent PNG → JPEG happens only where the output is forced to JPEG.
-        val budget = ProductionSources.read("provider/ImageBudget.kt")
-        assertTrue("compressBytes always writes JPEG", budget.contains("out.compress(Bitmap.CompressFormat.JPEG, q.coerceIn(1, 100), baos)"))
-        assertTrue("downscaleForModel keeps PNG as PNG", budget.contains("if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG"))
+        assertTrue("compressBytes always writes JPEG", budget.contains("codec.compress(out, png = false, quality = q.coerceIn(1, 100), out = baos)"))
+        assertTrue("downscaleForModel keeps PNG as PNG", budget.contains("val png = sniffFormat(input) == ImageFormat.PNG"))
     }
 
     /** (A) P-a7: ReadImageTool and resizeJpegToMaxEdge decode at full size; downscaleForModel samples. */
     @Test fun `P-a7 read_image and browser resize decode the full image, no inSampleSize`() {
         val tool = ProductionSources.read("tools/ReadImageTool.kt")
-        assertTrue(tool.contains("BitmapFactory.decodeFile(file.absolutePath)\n"))
+        assertTrue(tool.contains("codec.decodeFile(file.absolutePath)"))
         assertFalse(tool.contains("inSampleSize"))
         assertTrue("catches Exception, not OutOfMemoryError", tool.contains("} catch (e: Exception) {") && !tool.contains("OutOfMemoryError") && !tool.contains("Throwable"))
-        val vm = ProductionSources.read("ui/chat/ChatViewModel.kt")
-        val resize = vm.substringAfter("private fun resizeJpegToMaxEdge(").substringBefore("\n    }\n")
-        assertTrue(resize.contains("BitmapFactory.decodeByteArray(data, 0, data.size)"))
+        val budget = ProductionSources.read("provider/ImageBudget.kt")
+        val resize = budget.substringAfter("fun resizeJpegToMaxEdge(").substringBefore("\n    }\n")
+        // Full decode through the codec; sampling exists only in downscaleForModel.
+        assertTrue(resize.contains("codec.decode(data)"))
         assertFalse(resize.contains("inSampleSize"))
-        assertTrue(ProductionSources.read("provider/ImageBudget.kt").contains("inSampleSize = sample"))
+        assertTrue(budget.contains("val decoded = codec.decode(input, sample)"))
     }
 
     /** (B) P-a6: the gate applies EXIF orientation before scaling. */
