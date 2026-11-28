@@ -225,29 +225,34 @@ class OAuthCallbackServer(
         val token = com.openminis.app.service.OAuthWaitKeepAlive.begin("oauth-callback port=$port")
         keepAlive.getAndSet(token)
             ?.let { com.openminis.app.service.OAuthWaitKeepAlive.end(it, "restarted port=$port") }
+        // Bind before returning: the caller opens the browser immediately
+        // after start(), and the redirect can arrive within milliseconds. When
+        // the bind ran on the accept thread, the first connection could be
+        // refused before the socket existed - the sign-in then hung until the
+        // callback timeout even though the user answered.
+        val portsToTry = listOf(port) + fallbackPorts
+        var bound = false
+        for (p in portsToTry) {
+            try {
+                serverSocket = ServerSocket(p)
+                boundPort = p
+                bound = true
+                break
+            } catch (e: java.net.BindException) {
+                Log.w(TAG, "Port $p in use, trying next...")
+            }
+        }
+        if (!bound) {
+            Log.e(TAG, "All ports unavailable: $portsToTry")
+            releaseKeepAlive("bind-failed", token)
+            return
+        }
+        Log.d(TAG, "Listening on port $boundPort")
+        // A new flow on this port: the previous flow's answer is not this one's.
+        served.remove(boundPort)
+        listening[boundPort] = this
         Thread {
             try {
-                val portsToTry = listOf(port) + fallbackPorts
-                var bound = false
-                for (p in portsToTry) {
-                    try {
-                        serverSocket = ServerSocket(p)
-                        boundPort = p
-                        bound = true
-                        break
-                    } catch (e: java.net.BindException) {
-                        Log.w(TAG, "Port $p in use, trying next...")
-                    }
-                }
-                if (!bound) {
-                    Log.e(TAG, "All ports unavailable: $portsToTry")
-                    releaseKeepAlive("bind-failed", token)
-                    return@Thread
-                }
-                Log.d(TAG, "Listening on port $boundPort")
-                // A new flow on this port: the previous flow's answer is not this one's.
-                served.remove(boundPort)
-                listening[boundPort] = this
                 while (running) {
                     val socket = serverSocket?.accept() ?: break
                     try {
