@@ -25,7 +25,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 240
     steps:
       - name: "Checkout (with submodules: deps/proot)"
         uses: actions/checkout@v4
@@ -89,7 +89,17 @@ jobs:
         working-directory: src/android
         run: |
           chmod +x gradlew
-          ./gradlew :app:testGithubDebugUnitTest --no-daemon
+          # The OAuth branch of AnthropicProvider.resolveSystemPrompt reads the
+          # OAuth identifier prompt by design (it throws when unconfigured).
+          # Inject a CI-only placeholder so the OAuth unit test can run, then
+          # restore the empty template so the shipped APK keeps the empty
+          # value (OAuth intentionally unconfigured in the public build).
+          sed -i 's|^ANTHROPIC_OAUTH_IDENTIFIER_PROMPT=.*|ANTHROPIC_OAUTH_IDENTIFIER_PROMPT=ci-test-placeholder-prompt|' \
+            app/provider-customization.properties
+          STATUS=0
+          ./gradlew :app:testGithubDebugUnitTest --no-daemon || STATUS=$?
+          cp app/provider-customization.properties.example app/provider-customization.properties
+          exit $STATUS
 
       - name: Build APK
         working-directory: src/android

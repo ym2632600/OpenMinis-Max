@@ -91,17 +91,17 @@ class ErrorPersistCurrentTurnTest {
         val db: com.openminis.app.data.db.AppDatabase = object : com.openminis.app.data.db.AppDatabase() {
             override fun chatDao(): ChatDao = dao
             override fun webAppShortcutDao(): com.openminis.app.data.db.WebAppShortcutDao =
-                throw UnsupportedOperationException("fake db")
+                throw UnsupportedOperationException("fake db: webAppShortcutDao")
             override fun activityLogDao(): com.openminis.app.data.db.ActivityLogDao =
-                throw UnsupportedOperationException("fake db")
+                throw UnsupportedOperationException("fake db: activityLogDao")
             override fun expenseDao(): com.openminis.app.data.db.ExpenseDao =
-                throw UnsupportedOperationException("fake db")
+                throw UnsupportedOperationException("fake db: expenseDao")
             override fun createOpenHelper(config: androidx.room.DatabaseConfiguration): androidx.sqlite.db.SupportSQLiteOpenHelper =
-                throw UnsupportedOperationException("fake db")
+                throw UnsupportedOperationException("fake db: createOpenHelper")
             override fun createInvalidationTracker(): androidx.room.InvalidationTracker =
-                throw UnsupportedOperationException("fake db")
+                throw UnsupportedOperationException("fake db: createInvalidationTracker")
             override fun clearAllTables() =
-                throw UnsupportedOperationException("fake db")
+                throw UnsupportedOperationException("fake db: clearAllTables")
         }
     }
 
