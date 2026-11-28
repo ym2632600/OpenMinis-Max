@@ -282,7 +282,81 @@ object HelperRunner {
         "Now return your REVISED answer in full. Do not return only the changes or a summary of the differences: " +
         "return the complete revised answer, so it can be used on its own without referring back to your first answer."
     }
-            
+
+    /** [B11] Team runs: the optional `team` arg lists the roles that answer the
+     * same task in parallel; every member then reads the others' answers and
+     * revises its own (one deliberation round). A team needs all of its members
+     * running at once, so its size is capped by the per-parent child-job limit
+     * (3): a team of 4 could never start together. */
+    const val TEAM_MIN = 2
+    const val TEAM_MAX = 3
+
+    /** [B11] Parse the optional `team` array: role wires, deduped, order kept,
+     * unknown values dropped, capped at [TEAM_MAX]. Empty = not a team run. */
+    fun parseTeamRoles(argsJson: String): List<com.openminis.app.data.model.SubAgentRole> {
+        val o = runCatching { JSONObject(argsJson) }.getOrElse { return emptyList() }
+        val arr = o.optJSONArray("team") ?: return emptyList()
+        val roles = LinkedHashSet<com.openminis.app.data.model.SubAgentRole>()
+        for (i in 0 until arr.length()) {
+            com.openminis.app.data.model.SubAgentRole.fromWire(arr.optString(i, "").trim().lowercase())
+                ?.let { roles.add(it) }
+        }
+        return roles.take(TEAM_MAX)
+    }
+
+    /** [B11] A fresh team-run id: short, unique, prefixed so payloads read clearly. */
+    fun newTeamRunId(): String = "team-" + java.util.UUID.randomUUID().toString().take(8)
+
+    /** [B11] Live block content while a team run is in flight. */
+    fun teamProgressJson(teamRunId: String, title: String, round: Int, running: Int, total: Int, elapsedMs: Long): String =
+        JSONObject()
+            .put("status", "running")
+            .put("team_run_id", teamRunId)
+            .put("title", title)
+            .put("deliberation_round", round)
+            .put("members_running", running)
+            .put("members_total", total)
+            .put("elapsed_s", elapsedMs / 1000)
+            .toString()
+
+    /** [B11] The combined team answer written back as the tool result: every
+     * member's round-1 and round-2 result payload (each built by [resultJson],
+     * so it already carries agent, role and the team markers), plus the
+     * instruction for the parent to synthesize the final combined answer. */
+    fun buildTeamResultJson(teamRunId: String, memberPayloads: List<Pair<String, String>>): String {
+        val arr = JSONArray()
+        var anyCompleted = false
+        for ((round1, round2) in memberPayloads) {
+            val member = JSONObject()
+            val o1 = runCatching { JSONObject(round1) }.getOrNull()
+            if (o1 != null) {
+                member.put("round1", o1)
+                if (o1.optString("status") == "completed") anyCompleted = true
+            }
+            if (round2.isNotEmpty()) {
+                val o2 = runCatching { JSONObject(round2) }.getOrNull()
+                if (o2 != null) {
+                    member.put("round2", o2)
+                    if (o2.optString("status") == "completed") anyCompleted = true
+                }
+            }
+            arr.put(member)
+        }
+        return JSONObject()
+            .put("ok", anyCompleted)
+            .put("status", if (anyCompleted) "completed" else "failed")
+            .put("team_run_id", teamRunId)
+            .put("deliberation_rounds", 2)
+            .put("members", arr)
+            .put(
+                "instruction",
+                "The team members answered independently (round1) and then revised their answers after reading " +
+                    "each other's work (round2). Synthesize the revised answers (round2.result, or round1.result " +
+                    "where round2 is absent) into ONE combined answer for the user, noting any disagreements that remain.",
+            )
+            .toString()
+    }
+
     /** The child session's title — the one place that spells the prefix. */
     /**
      * [T-sub-agents-v1] `subAgentName` is omitted for the built-in definition,

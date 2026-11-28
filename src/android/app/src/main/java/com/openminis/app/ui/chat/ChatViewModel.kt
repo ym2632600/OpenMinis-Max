@@ -14384,6 +14384,13 @@ class ChatViewModel(
         if (!com.openminis.app.agent.jobs.AgentSettings.isEnabled(context)) {
             return reject("disabled", "Delegation is turned off in Settings › Agents.")
         }
+        // [B11] Team run: the `team` arg asks for the same task answered by
+        // several roles in parallel, each answer then revised in one
+        // deliberation round. Handled by its own orchestrator below.
+        val teamRoles = hr.parseTeamRoles(argsJson)
+        if (teamRoles.size >= com.openminis.app.agent.jobs.HelperRunner.TEAM_MIN) {
+            return executeTeamRun(args, teamRoles, toolId, toolBlocks, assistantId, currentText)
+        }
         // [T-sub-agents-v1] Resolve WHO runs this against the live roster —
         // not the roster the schema was built from. A rename between the two
         // is exactly the case that would otherwise start a run under a
@@ -14779,6 +14786,420 @@ class ChatViewModel(
         clearDelegateOverride(toolId)
         AppLogger.info(TAG, "[delegate_task] END job=${job.id.take(8)} status=$finalStatus turns=${facts.turns} elapsed=${elapsed / 1000}s result=${facts.lastText.length}ch")
         return ToolExecutionResult(json, finalStatus == "completed", toolTitle = title)
+    }
+
+    /**
+     * [B11] Team run dispatcher: the `team` arg of `subagent_task` (2-3 role
+     * wires) runs the SAME task as one child per role IN PARALLEL (round 1),
+     * then re-prompts every member that answered with the other members'
+     * results so it revises its own answer (round 2, deliberation), and
+     * returns one combined tool result for the parent to synthesize.
+     *
+     * Unlike an ordinary delegation a team call always BLOCKS the turn
+     * (wait=true semantics, `wait` is ignored): the combined result is the
+     * point of the call, and there is no per-member parent block to report
+     * back into. One shared wall-clock budget (`max_minutes`) covers both
+     * rounds; members still running at the deadline are asked to wrap up,
+     * then cancelled. Members run on the built-in definition with their
+     * role's preset instructions; the role names the member in payloads and
+     * the child session title.
+     */
+    private suspend fun executeTeamRun(
+        args: com.openminis.app.agent.jobs.HelperRunner.DelegateTaskArgs,
+        teamRoles: List<com.openminis.app.data.model.SubAgentRole>,
+        toolId: String,
+        toolBlocks: MutableList<AssistantBlock>,
+        assistantId: String,
+        currentText: String,
+    ): ToolExecutionResult {
+        val hr = com.openminis.app.agent.jobs.HelperRunner
+        val registry = com.openminis.app.agent.jobs.AgentJobRegistry
+        val title = args.title.ifEmpty { "agent team" }
+        fun reject(reason: String, detail: String): ToolExecutionResult {
+            AppLogger.warning(TAG, "[subagent_task team] REJECTED $reason: $detail")
+            return ToolExecutionResult(hr.rejectionJson(reason, detail), false, toolTitle = title)
+        }
+        val parentSid = activeSessionId
+        // A team deliberates over its members' answers, so every member must
+        // be able to run at once: reject (never queue) when the free slots of
+        // this conversation cannot hold the whole team.
+        val freeSlots = registry.maxConcurrentChildJobsPerParent - registry.runningChildJobCount(parentSid)
+        if (freeSlots < teamRoles.size) {
+            return reject(
+                "team_busy",
+                "A team of ${teamRoles.size} needs ${teamRoles.size} free sub agent slots; only $freeSlots free " +
+                    "in this conversation. Wait for running sub agents to finish, or ask for a smaller team.",
+            )
+        }
+        val parentRow = chatRepository.getSession(parentSid)
+        // Team members run on the built-in definition; the role line and the
+        // role's preset instructions are what distinguishes them.
+        val builtIn = com.openminis.app.data.model.SubAgentRoster.resolve(null, providerRepository.subAgents)
+            ?: return reject("unknown_agent", "The built-in sub agent is unavailable.")
+        val teamRunId = hr.newTeamRunId()
+        val startedAt = System.currentTimeMillis()
+        val budgetMs = args.minutes * 60_000L
+
+        // Live block writes, same pattern as the single-child path: through
+        // the loop's own list while it republishes, and always through the
+        // override map (which a queued re-entry needs, having no assistant id).
+        suspend fun writeBlock(content: String, status: ToolBlockStatus? = null) {
+            if (assistantId.isEmpty()) {
+                writeDelegateBlock(toolId, content, status)
+                return
+            }
+            val i = toolBlocks.indexOfFirst { it.id == toolId }
+            if (i >= 0) toolBlocks[i] = toolBlocks[i].copy(content = content, toolTitle = toolBlocks[i].toolTitle.ifEmpty { title })
+            withContext(Dispatchers.Main) {
+                writeDelegateBlock(toolId, content, status)
+                if (i >= 0) updateAssistantMessage(assistantId, currentText, true, toolBlocks)
+            }
+        }
+
+        class MemberRun(
+            val role: com.openminis.app.data.model.SubAgentRole,
+            val agentLabel: String,
+            val childId: String,
+            val childVm: ChatViewModel,
+            val modelLabel: String,
+            val tierUsed: com.openminis.app.agent.jobs.HelperModelTier,
+            val seededThinking: String?,
+        ) {
+            var jobId: String = ""
+            var timedOut: Boolean = false
+            var round1Status: String = ""
+            var round1Result: String = ""
+            var round1Payload: String = ""
+            var round2Status: String = ""
+            var round2Result: String = ""
+            var round2Payload: String = ""
+        }
+        val members = mutableListOf<MemberRun>()
+
+        fun failLaunchedMembers() {
+            for (m in members) {
+                if (m.childVm.isStreaming.value) m.childVm.cancelStream()
+                registry.finish(m.jobId, com.openminis.app.agent.jobs.AgentJobState.CANCELLED, null)
+            }
+        }
+
+        // ── Round 1: launch every member on the same task, in parallel ────
+        for (role in teamRoles) {
+            val agentLabel = hr.roleLabel(role)
+            val resolution = com.openminis.app.agent.jobs.ModelTierResolver.resolveForSubAgent(
+                pinnedGroupId = builtIn.modelGroupId,
+                choice = args.modelChoice,
+                repo = providerRepository,
+                parentBindingJson = parentRow?.modelBinding, parentModelId = parentRow?.modelId ?: currentModel?.id,
+                parentActiveEntryId = _activeEntryId.value,
+            )
+            if (resolution == null) {
+                failLaunchedMembers()
+                return reject("no_model", "No model is configured for a helper to run on.")
+            }
+            val child = chatRepository.createSession(
+                modelId = resolution.seedModelId,
+                title = hr.childSessionTitle(context, title, agentLabel),
+                memoryEnabled = false,
+                parentSessionId = parentSid,
+                parentToolUseId = toolId,
+            )
+            parentRow?.source?.let { chatRepository.dao.updateSource(child.id, it) }
+            resolution.bindingJson?.let { chatRepository.updateSessionBinding(child.id, it, resolution.seedModelId) }
+            var seededThinking: String? = null
+            run {
+                val level = builtIn.thinkingLevelOverride
+                    ?: parentRow?.thinkingOverride?.let { ThinkingLevel.decoded(it) }
+                if (level != null && level.isEnabled) {
+                    chatRepository.dao.updateThinkingOverride(child.id, level.name)
+                    seededThinking = level.name
+                }
+            }
+            // then = None: a team reports ONCE through this call's combined
+            // result; a per-member FollowUpParent would post partial results
+            // into the conversation ahead of the deliberation round.
+            val job = registry.register(
+                title = "$title · $agentLabel",
+                origin = com.openminis.app.agent.jobs.AgentJobOrigin.TOOL,
+                trigger = com.openminis.app.agent.jobs.AgentJobTrigger.Immediate,
+                target = com.openminis.app.agent.jobs.AgentJobTarget.ChildOfCurrent(parentSid, toolId),
+                prompt = null,
+                then = com.openminis.app.agent.jobs.AgentJobThen.None,
+                agentName = agentLabel,
+            )
+            registry.setModelOrigin(job.id, resolution.origin.wire)
+            registry.setTierUsed(job.id, resolution.tierUsed.wire)
+            registry.registerInterruptedCounter(parentSid) { countInterruptedChildren(parentSid) }
+            val childVm = withContext(Dispatchers.Main) {
+                com.openminis.app.debug.HeadlessChatRunner.viewModelFor(
+                    context, child.id, com.openminis.app.ui.chat.ChatViewModelStore.PoolKind.CHILD,
+                ).also {
+                    it.helperConfig = com.openminis.app.agent.jobs.HelperConfig(
+                        parentSessionId = parentSid, parentToolUseId = toolId, jobId = job.id,
+                        maxTurns = hr.MAX_TURNS, title = title, tierUsed = resolution.tierUsed,
+                        agentName = agentLabel,
+                        agentInstructions = com.openminis.app.data.model.SubAgentRolePresets.presetFor(role).instructions,
+                    )
+                    it.adoptBrowserTabPool(browserTabPool)
+                }
+            }
+            registry.registerSteerHook(job.id) { msg -> childVm.enqueueSteer(msg) }
+            registry.registerMissedSteerDrain(job.id) { childVm.drainMissedSteers() }
+            registry.registerTabRelease(job.id) {
+                viewModelScope.launch { browserTabPool.releaseTabs(child.id) }
+            }
+            val ready = withContext(Dispatchers.Default) {
+                withTimeoutOrNull(5_000L) { childVm.activeEntryId.first { it != null } }
+            }
+            if (ready == null) {
+                registry.finish(job.id, com.openminis.app.agent.jobs.AgentJobState.FAILED, null)
+                failLaunchedMembers()
+                clearDelegateOverride(toolId)
+                return reject("child_start_failed", "The helper session could not resolve a provider.")
+            }
+            val outcome = withContext(Dispatchers.Main) { childVm.submitPrompt(hr.childPrompt(args, role)) }
+            if (outcome !is SubmitOutcome.Sent) {
+                registry.finish(job.id, com.openminis.app.agent.jobs.AgentJobState.FAILED, null)
+                failLaunchedMembers()
+                clearDelegateOverride(toolId)
+                return reject("child_start_failed", "The helper session did not start ($outcome).")
+            }
+            registry.markRunning(job.id, child.id) {
+                if (childVm.isStreaming.value) childVm.cancelStream()
+            }
+            com.openminis.app.agent.jobs.SubAgentTerminationStore.shared.begin(child.id, job.id, parentSid)
+            val member = MemberRun(role, agentLabel, child.id, childVm, resolution.modelLabel, resolution.tierUsed, seededThinking)
+            member.jobId = job.id
+            members += member
+            AppLogger.info(TAG, "[subagent_task team] START round=1 job=${job.id.take(8)} child=${child.id.take(8)} role=${role.wire} team=${teamRunId.take(13)}")
+        }
+        writeBlock(hr.teamProgressJson(teamRunId, title, 1, members.size, members.size, 0), ToolBlockStatus.RUNNING)
+
+        // Shared budget across both rounds: members still streaming at the
+        // deadline get one wrap-up turn, then are cancelled and reported as
+        // timeout. A user follow-up detaches the wait the same way it does
+        // for an ordinary delegation: the call ends and the members are
+        // cancelled (a team has no background mode to convert into).
+        val detachSeen = delegateDetach.value
+        val deadline = startedAt + budgetMs
+        try {
+            var wrapUpAskedAt: Long? = null
+            while (members.any { it.childVm.isStreaming.value }) {
+                val now = System.currentTimeMillis()
+                if (now >= deadline) {
+                    val asked = wrapUpAskedAt
+                    if (asked == null) {
+                        wrapUpAskedAt = now
+                        members.forEach { it.childVm.helperWrapUpRequested = true }
+                        AppLogger.warning(TAG, "[subagent_task team] round 1 budget over — asking members to wrap up")
+                    } else if (now - asked >= hr.WRAP_UP_GRACE_MS) {
+                        members.filter { it.childVm.isStreaming.value }.forEach {
+                            it.timedOut = true
+                            withContext(Dispatchers.Main) { it.childVm.cancelStream() }
+                            withTimeoutOrNull(5_000L) { it.childVm.isStreaming.first { s -> !s } }
+                        }
+                        break
+                    }
+                }
+                val userFollowUp = _promptQueue.value.any { it.origin == QueuedPromptOrigin.USER }
+                if (userFollowUp || delegateDetach.value != detachSeen) {
+                    throw kotlinx.coroutines.CancellationException("team wait detached")
+                }
+                val running = members.count { it.childVm.isStreaming.value }
+                writeBlock(hr.teamProgressJson(teamRunId, title, 1, running, members.size, now - startedAt))
+                withTimeoutOrNull(1_000L) { kotlinx.coroutines.delay(1_000) }
+            }
+        } catch (e: CancellationException) {
+            withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main) {
+                failLaunchedMembers()
+                clearDelegateOverride(toolId)
+            }
+            throw e
+        }
+
+        // Collect round 1: per-member status, result text and full payload
+        // (the payload carries the team markers, round 1).
+        for (m in members) {
+            val facts = hr.childRunFacts(chatRepository.dao.loadMessages(m.childId))
+            val childError = m.childVm.messages.value.lastOrNull { it.role == "assistant" }?.error
+            var status = when {
+                m.timedOut -> "timeout"
+                registry.job(m.jobId)?.state == com.openminis.app.agent.jobs.AgentJobState.CANCELLED -> "cancelled"
+                childError != null -> "failed"
+                else -> "completed"
+            }
+            val termination = recordChildTermination(
+                m.childVm, m.childId, m.jobId, parentSid,
+                loopStatus = status,
+                budgetExpired = m.timedOut || m.childVm.helperWrapUpRequested,
+                errorText = childError,
+                resultText = facts.lastText,
+                delivery = com.openminis.app.agent.jobs.SubAgentTermination.Delivery.INLINE,
+            )
+            status = hr.reportedStatus(status, facts.lastText, termination)
+            val summary = hr.runSummaryLine(facts.toolNames, facts.turns, facts.input, facts.output, facts.cacheRead)
+            registry.setSummaryLine(m.jobId, summary)
+            registry.finish(
+                m.jobId,
+                when (status) {
+                    "completed", com.openminis.app.agent.jobs.HelperRunner.NO_DELIVERABLE ->
+                        com.openminis.app.agent.jobs.AgentJobState.DONE
+                    "cancelled" -> com.openminis.app.agent.jobs.AgentJobState.CANCELLED
+                    "timeout" -> com.openminis.app.agent.jobs.AgentJobState.TIMEOUT
+                    else -> com.openminis.app.agent.jobs.AgentJobState.FAILED
+                },
+                facts.lastText,
+            )
+            m.round1Status = status
+            m.round1Result = facts.lastText
+            m.round1Payload = hr.resultJson(
+                status, facts.lastText, m.modelLabel, m.tierUsed, args.tierRequested,
+                facts.turns, System.currentTimeMillis() - startedAt, m.childId, m.jobId,
+                summary = summary,
+                agentName = m.agentLabel,
+                role = m.role,
+                thinkingLevel = m.seededThinking,
+                termination = termination,
+                teamRunId = teamRunId,
+                deliberationRound = 1,
+            )
+            AppLogger.info(TAG, "[subagent_task team] END round=1 job=${m.jobId.take(8)} status=$status result=${facts.lastText.length}ch")
+        }
+
+        // ── Round 2: deliberation. Every member that answered reads the
+        // other answers and revises its own. Skipped when fewer than two
+        // members produced an answer (nothing to compare) or the budget is
+        // already spent.
+        val deliberating = members.filter { it.round1Status == "completed" && it.round1Result.isNotBlank() }
+        if (deliberating.size >= 2 && System.currentTimeMillis() < deadline) {
+            for (m in deliberating) {
+                val others = deliberating.filter { it != m }.map { it.agentLabel to it.round1Result }
+                val prompt = hr.buildDeliberationPrompt(m.round1Result, others)
+                val job2 = registry.register(
+                    title = "$title · ${m.agentLabel} · deliberation",
+                    origin = com.openminis.app.agent.jobs.AgentJobOrigin.TOOL,
+                    trigger = com.openminis.app.agent.jobs.AgentJobTrigger.Immediate,
+                    target = com.openminis.app.agent.jobs.AgentJobTarget.ChildOfCurrent(parentSid, toolId),
+                    prompt = null,
+                    then = com.openminis.app.agent.jobs.AgentJobThen.None,
+                    agentName = m.agentLabel,
+                    runSessionId = m.childId,
+                )
+                m.jobId = job2.id
+                registry.registerSteerHook(job2.id) { msg -> m.childVm.enqueueSteer(msg) }
+                registry.registerMissedSteerDrain(job2.id) { m.childVm.drainMissedSteers() }
+                registry.registerTabRelease(job2.id) {
+                    viewModelScope.launch { browserTabPool.releaseTabs(m.childId) }
+                }
+                m.childVm.helperConfig = m.childVm.helperConfig?.copy(jobId = job2.id)
+                m.childVm.helperClosingAttempted = false
+                com.openminis.app.agent.jobs.SubAgentTerminationStore.shared.begin(m.childId, job2.id, parentSid)
+                val outcome = withContext(Dispatchers.Main) { m.childVm.submitPrompt(prompt) }
+                if (outcome !is SubmitOutcome.Sent) {
+                    registry.finish(job2.id, com.openminis.app.agent.jobs.AgentJobState.FAILED, null)
+                    m.round2Status = "failed"
+                    continue
+                }
+                registry.markRunning(job2.id, m.childId) {
+                    if (m.childVm.isStreaming.value) m.childVm.cancelStream()
+                }
+                AppLogger.info(TAG, "[subagent_task team] START round=2 job=${job2.id.take(8)} child=${m.childId.take(8)} role=${m.role.wire}")
+            }
+            try {
+                var wrapUpAskedAt: Long? = null
+                while (deliberating.any { it.round2Status.isEmpty() && it.childVm.isStreaming.value }) {
+                    val now = System.currentTimeMillis()
+                    if (now >= deadline) {
+                        val asked = wrapUpAskedAt
+                        if (asked == null) {
+                            wrapUpAskedAt = now
+                            deliberating.forEach { it.childVm.helperWrapUpRequested = true }
+                            AppLogger.warning(TAG, "[subagent_task team] round 2 budget over — asking members to wrap up")
+                        } else if (now - asked >= hr.WRAP_UP_GRACE_MS) {
+                            deliberating.filter { it.round2Status.isEmpty() && it.childVm.isStreaming.value }.forEach {
+                                it.timedOut = true
+                                withContext(Dispatchers.Main) { it.childVm.cancelStream() }
+                                withTimeoutOrNull(5_000L) { it.childVm.isStreaming.first { s -> !s } }
+                            }
+                            break
+                        }
+                    }
+                    val userFollowUp = _promptQueue.value.any { it.origin == QueuedPromptOrigin.USER }
+                    if (userFollowUp || delegateDetach.value != detachSeen) {
+                        throw kotlinx.coroutines.CancellationException("team wait detached")
+                    }
+                    val running = deliberating.count { it.round2Status.isEmpty() && it.childVm.isStreaming.value }
+                    writeBlock(hr.teamProgressJson(teamRunId, title, 2, running, members.size, now - startedAt))
+                    withTimeoutOrNull(1_000L) { kotlinx.coroutines.delay(1_000) }
+                }
+            } catch (e: CancellationException) {
+                withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main) {
+                    for (m in deliberating) {
+                        if (m.round2Status.isEmpty()) {
+                            if (m.childVm.isStreaming.value) m.childVm.cancelStream()
+                            registry.finish(m.jobId, com.openminis.app.agent.jobs.AgentJobState.CANCELLED, null)
+                        }
+                    }
+                    clearDelegateOverride(toolId)
+                }
+                throw e
+            }
+            // Collect round 2 for the members that ran it.
+            for (m in deliberating) {
+                if (m.round2Status == "failed") continue
+                val facts = hr.childRunFacts(chatRepository.dao.loadMessages(m.childId))
+                val childError = m.childVm.messages.value.lastOrNull { it.role == "assistant" }?.error
+                var status = when {
+                    m.timedOut -> "timeout"
+                    registry.job(m.jobId)?.state == com.openminis.app.agent.jobs.AgentJobState.CANCELLED -> "cancelled"
+                    childError != null -> "failed"
+                    else -> "completed"
+                }
+                val termination = recordChildTermination(
+                    m.childVm, m.childId, m.jobId, parentSid,
+                    loopStatus = status,
+                    budgetExpired = m.timedOut || m.childVm.helperWrapUpRequested,
+                    errorText = childError,
+                    resultText = facts.lastText,
+                    delivery = com.openminis.app.agent.jobs.SubAgentTermination.Delivery.INLINE,
+                )
+                status = hr.reportedStatus(status, facts.lastText, termination)
+                val summary = hr.runSummaryLine(facts.toolNames, facts.turns, facts.input, facts.output, facts.cacheRead)
+                registry.setSummaryLine(m.jobId, summary)
+                registry.finish(
+                    m.jobId,
+                    when (status) {
+                        "completed", com.openminis.app.agent.jobs.HelperRunner.NO_DELIVERABLE ->
+                            com.openminis.app.agent.jobs.AgentJobState.DONE
+                        "cancelled" -> com.openminis.app.agent.jobs.AgentJobState.CANCELLED
+                        "timeout" -> com.openminis.app.agent.jobs.AgentJobState.TIMEOUT
+                        else -> com.openminis.app.agent.jobs.AgentJobState.FAILED
+                    },
+                    facts.lastText,
+                )
+                m.round2Status = status
+                m.round2Result = facts.lastText
+                m.round2Payload = hr.resultJson(
+                    status, facts.lastText, m.modelLabel, m.tierUsed, args.tierRequested,
+                    facts.turns, System.currentTimeMillis() - startedAt, m.childId, m.jobId,
+                    summary = summary,
+                    agentName = m.agentLabel,
+                    role = m.role,
+                    thinkingLevel = m.seededThinking,
+                    termination = termination,
+                    teamRunId = teamRunId,
+                    deliberationRound = 2,
+                )
+                AppLogger.info(TAG, "[subagent_task team] END round=2 job=${m.jobId.take(8)} status=$status result=${facts.lastText.length}ch")
+            }
+        }
+
+        val json = hr.buildTeamResultJson(teamRunId, members.map { it.round1Payload to it.round2Payload })
+        writeBlock(json)
+        clearDelegateOverride(toolId)
+        val ok = members.any { it.round1Status == "completed" || it.round2Status == "completed" }
+        AppLogger.info(TAG, "[subagent_task team] END team=${teamRunId.take(13)} ok=$ok members=${members.size}")
+        return ToolExecutionResult(json, ok, toolTitle = title)
     }
 
     /**
