@@ -1,13 +1,20 @@
 #!/usr/bin/env bash
 # UI smoke: install the freshly built debug APK on the emulator, open the
-# app's main surfaces (launcher, deep links), and capture screenshots for
+# app's main surfaces (launcher + deep links), and capture screenshots for
 # the ui-screenshots artifact. Never fails the build: screenshot capture is
 # best-effort so a flaky emulator does not block the APK pipeline.
+#
+# Pass 1 (EN, default theme): home, chat, voice-chat, settings.
+# Pass 2 (EN, Glass on): home, chat, settings - the C16 glass bars are a
+#   settings toggle, so the pass seeds appearance_prefs before relaunching.
+# Pass 3 (AR locale, Glass on): the same three screens, RTL + values-ar.
 set -uxo pipefail
 
 mkdir -p shots
 APK=$(ls apk/*.apk | head -1)
-PKG=com.openminis.app
+# 1.17 moved the app to com.openminis.max so it installs alongside upstream;
+# launching by the old id silently captured the home screen instead.
+PKG=com.openminis.max
 
 adb wait-for-device
 while [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" != "1" ]; do sleep 2; done
@@ -20,36 +27,55 @@ shot() {
   adb pull /sdcard/shot.png "shots/$1" || return 0
 }
 
-launch() {  # $1 = deep link path segment, empty = plain launcher start
+launch() {  # $1 = minis:// deep link, empty = plain launcher start
   if [ -n "$1" ]; then
-    adb shell am start -a android.intent.action.VIEW -d "minis://action/$1" "$PKG" || true
+    adb shell am start -a android.intent.action.VIEW -d "$1" "$PKG" || true
   else
     adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null || true
   fi
 }
 
-launch ""
-sleep 12
-shot 01-launch.png
+open_and_shot() {  # $1 = deep link or "", $2 = filename
+  launch "$1"
+  sleep 10
+  shot "$2"
+}
 
-launch "new"
-sleep 8
-shot 02-new-chat.png
+# ── Pass 1: default theme, English ───────────────────────────────────────────
+open_and_shot "" 01-home.png
+open_and_shot "minis://action/new_chat" 02-chat.png
+open_and_shot "minis://action/voice_chat" 03-voice.png
+open_and_shot "minis://settings" 04-settings.png
 
-launch "voice"
-sleep 8
-shot 03-voice.png
+# ── Pass 2: Glass on, English ────────────────────────────────────────────────
+# The Glass toggle lives in plain appearance prefs (AppearanceScreen
+# KEY_GLASS_EFFECT); seed it while the app is stopped, then relaunch.
+adb root || true
+sleep 2
+adb wait-for-device
+adb shell am force-stop "$PKG" || true
+cat > /tmp/appearance_prefs.xml <<'PREFS'
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="glass_effect" value="true" />
+</map>
+PREFS
+adb push /tmp/appearance_prefs.xml "/data/data/$PKG/shared_prefs/appearance_prefs.xml" || true
 
-# Arabic locale pass (RTL + values-ar): restart zygote with ar-EG, then relaunch.
+open_and_shot "" 05-home-glass.png
+open_and_shot "minis://action/new_chat" 06-chat-glass.png
+open_and_shot "minis://settings" 07-settings-glass.png
+
+# ── Pass 3: Glass on, Arabic locale (RTL + values-ar) ────────────────────────
 adb root || true
 if adb shell setprop persist.sys.locale ar-EG; then
   adb shell setprop ctl.restart zygote || true
   adb wait-for-device
   while [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" != "1" ]; do sleep 2; done
   sleep 8
-  launch ""
-  sleep 12
-  shot 04-launch-arabic.png
+  open_and_shot "" 08-home-arabic-glass.png
+  open_and_shot "minis://action/new_chat" 09-chat-arabic-glass.png
+  open_and_shot "minis://settings" 10-settings-arabic-glass.png
 fi
 
 ls -la shots/
