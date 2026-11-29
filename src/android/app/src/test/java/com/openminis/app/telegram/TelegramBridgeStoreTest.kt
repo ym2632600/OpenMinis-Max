@@ -31,6 +31,7 @@ class TelegramBridgeStoreTest {
         assertEquals(0L, store.allowedUserId)
         assertEquals(0L, store.lastUpdateId)
         assertEquals("", store.sessionId)
+        assertFalse(store.voiceRepliesEnabled)
         assertFalse(store.configured)
     }
 
@@ -41,11 +42,13 @@ class TelegramBridgeStoreTest {
         store.allowedUserId = 777L
         store.lastUpdateId = 41L
         store.sessionId = "sess-1"
+        store.voiceRepliesEnabled = true
         assertTrue(store.enabled)
         assertEquals("123:ABC", store.botToken)
         assertEquals(777L, store.allowedUserId)
         assertEquals(41L, store.lastUpdateId)
         assertEquals("sess-1", store.sessionId)
+        assertTrue(store.voiceRepliesEnabled)
         assertTrue(store.configured)
     }
 

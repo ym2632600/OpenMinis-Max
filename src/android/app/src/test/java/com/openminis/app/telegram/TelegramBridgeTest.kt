@@ -67,6 +67,8 @@ class TelegramBridgeTest {
                         MockResponse().setBody("""{"ok":true,"result":{"message_id":1}}""")
                     path.startsWith("/botT/sendChatAction") ->
                         MockResponse().setBody("""{"ok":true,"result":true}""")
+                    path.startsWith("/botT/sendVoice") || path.startsWith("/botT/sendAudio") ->
+                        MockResponse().setBody("""{"ok":true,"result":{"message_id":2}}""")
                     path.startsWith("/botT/getFile") ->
                         MockResponse().setBody("""{"ok":true,"result":{"file_path":"voice/f.oga","file_size":9}}""")
                     path.startsWith("/file/botT/") -> MockResponse().setBody("ogg-bytes")
@@ -86,6 +88,16 @@ class TelegramBridgeTest {
         if (voice) msg.append(""","voice":{"file_id":"VF","duration":3,"mime_type":"audio/ogg"}""")
         msg.append("}")
         updatesQueue += """{"ok":true,"result":[{"update_id":$updateId,"message":$msg}]}"""
+    }
+
+    /** Every Bot API path Telegram received, in order. */
+    private fun sentPaths(): List<String> {
+        val paths = ArrayList<String>()
+        while (true) {
+            val r = server.takeRequest(200, TimeUnit.MILLISECONDS) ?: break
+            paths += r.path!!
+        }
+        return paths
     }
 
     private class Agent(
@@ -115,6 +127,7 @@ class TelegramBridgeTest {
         typingTickMs: Long = TelegramBridge.TYPING_TICK_MS,
         voiceDecoder: (ByteArray) -> ByteArray? = { null },
         transcriber: suspend (ByteArray) -> String? = { null },
+        voiceOut: (suspend (String) -> TelegramBridge.VoiceAudio?)? = null,
     ) = TelegramBridge(
         store = store,
         api = TelegramApi(OkHttpClient(), "T", server.url("/").toString().trimEnd('/')),
@@ -123,9 +136,71 @@ class TelegramBridgeTest {
         strings = strings(),
         voiceDecoder = voiceDecoder,
         transcriber = transcriber,
+        voiceOut = voiceOut,
         typing = typing,
         typingTickMs = typingTickMs,
     )
+
+    @Test
+    fun `voice replies on - a voice note follows the text bubbles`() = runBlocking {
+        store.allowedUserId = 7
+        enqueueUpdate(updateId = 41, fromId = 7, chatId = 99, text = "hi")
+        val agent = Agent(reply = "hello back")
+        bridge(
+            agent,
+            voiceOut = { TelegramBridge.VoiceAudio("ogg-bytes".toByteArray(), "audio/ogg", "reply.ogg", asVoiceNote = true) },
+        ).pollOnce(0)
+        val paths = sentPaths()
+        assertTrue(paths.any { it.startsWith("/botT/sendMessage") })
+        assertTrue("the spoken copy rides after the text", paths.any { it.startsWith("/botT/sendVoice") })
+    }
+
+    @Test
+    fun `voice replies off - the bridge stays text-only`() = runBlocking {
+        store.allowedUserId = 7
+        enqueueUpdate(updateId = 41, fromId = 7, chatId = 99, text = "hi")
+        bridge(Agent(reply = "hello back")).pollOnce(0)
+        val paths = sentPaths()
+        assertTrue(paths.any { it.startsWith("/botT/sendMessage") })
+        assertTrue(paths.none { it.startsWith("/botT/sendVoice") || it.startsWith("/botT/sendAudio") })
+    }
+
+    @Test
+    fun `a non-ogg voice reply goes out as an audio attachment`() = runBlocking {
+        store.allowedUserId = 7
+        enqueueUpdate(updateId = 41, fromId = 7, chatId = 99, text = "hi")
+        bridge(
+            Agent(reply = "hello back"),
+            voiceOut = { TelegramBridge.VoiceAudio("aac".toByteArray(), "audio/mp4", "reply.m4a", asVoiceNote = false) },
+        ).pollOnce(0)
+        val paths = sentPaths()
+        assertTrue(paths.any { it.startsWith("/botT/sendAudio") })
+        assertTrue(paths.none { it.startsWith("/botT/sendVoice") })
+    }
+
+    @Test
+    fun `a synth failure never eats the text reply`() = runBlocking {
+        store.allowedUserId = 7
+        enqueueUpdate(updateId = 41, fromId = 7, chatId = 99, text = "hi")
+        bridge(
+            Agent(reply = "hello back"),
+            voiceOut = { throw RuntimeException("no tts engine") },
+        ).pollOnce(0)
+        assertEquals(listOf("hello back"), sentTexts())
+    }
+
+    @Test
+    fun `error copy is not spoken`() = runBlocking {
+        store.allowedUserId = 7
+        enqueueUpdate(updateId = 41, fromId = 7, chatId = 99, text = "hi")
+        bridge(
+            Agent(reply = "ERROR"),
+            voiceOut = { TelegramBridge.VoiceAudio("ogg".toByteArray(), "audio/ogg", "reply.ogg", asVoiceNote = true) },
+        ).pollOnce(0)
+        val paths = sentPaths()
+        assertTrue(paths.any { it.startsWith("/botT/sendMessage") })
+        assertTrue(paths.none { it.startsWith("/botT/sendVoice") })
+    }
 
     @Test
     fun `owner message is answered through one session with the style prefix`() = runBlocking {

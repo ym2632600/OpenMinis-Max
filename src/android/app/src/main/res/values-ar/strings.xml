@@ -2850,4 +2850,6 @@
     <string name="telegram_reply_no_provider">Minis مفيهوش نموذج متظبط دلوقتي - افتح التطبيق وظبط مزود الأول.</string>
     <string name="telegram_reply_voice_unsupported">معلش، الرسايل الصوتية مش مدعومة على الموبايل ده (محتاج أندرويد 10 أو أحدث).</string>
     <string name="telegram_reply_voice_failed">معلش، مقدرتش أفهم الرسالة الصوتية دي. جرب تاني، أو اكتبها؟</string>
+    <string name="telegram_voice_replies">ردود صوتية</string>
+    <string name="telegram_voice_replies_subtitle">البوت هيرد كمان برسالة صوتية بصوت</string>
 </resources>

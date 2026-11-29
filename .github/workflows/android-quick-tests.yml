@@ -117,6 +117,7 @@ jobs:
             --tests 'com.openminis.app.telegram.TelegramApiTest' \
             --tests 'com.openminis.app.telegram.TelegramBridgeTest' \
             --tests 'com.openminis.app.telegram.TelegramBridgeStoreTest' \
+            --tests 'com.openminis.app.telegram.TelegramVoiceSynthTest' \
             --tests 'com.openminis.app.ui.theme.GlassThemeWiringTest' \
             || STATUS=$?
           cp app/provider-customization.properties.example app/provider-customization.properties

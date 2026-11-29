@@ -36,6 +36,13 @@ class TelegramBridge(
     /** WAV -> transcript, or null when transcription is unavailable or failed. */
     private val transcriber: suspend (ByteArray) -> String? = { null },
     /**
+     * Voice replies: reply text -> encoded audio for Telegram, or null when
+     * the phone cannot produce one (no TTS engine, no encoder). Null itself
+     * (the default) keeps the bridge text-only; the service passes a real
+     * synthesizer only while the owner has voice replies switched on.
+     */
+    private val voiceOut: (suspend (text: String) -> VoiceAudio?)? = null,
+    /**
      * The busy signal while the agent works; defaults to Telegram's "typing"
      * chat action, failures swallowed - a bubble must never take down the
      * reply it only decorates. Tests inject a recorder.
@@ -65,6 +72,14 @@ class TelegramBridge(
          */
         val stylePrefix: String,
     )
+
+    /** One spoken reply, encoded for Telegram: a real voice note (Ogg/Opus) or a plain audio file. */
+    data class VoiceAudio(val bytes: ByteArray, val mimeType: String, val filename: String, val asVoiceNote: Boolean) {
+        override fun equals(other: Any?): Boolean =
+            other is VoiceAudio && bytes.contentEquals(other.bytes) && mimeType == other.mimeType &&
+                filename == other.filename && asVoiceNote == other.asVoiceNote
+        override fun hashCode(): Int = bytes.contentHashCode()
+    }
 
     private var backoffMs = 0L
 
@@ -151,6 +166,31 @@ class TelegramBridge(
         val session = store.sessionId.ifBlank { newSession().also { store.sessionId = it } }
         val reply = runPrompt(chatId, session, text)
         for (chunk in chunk(reply)) api.sendMessage(chatId, chunk)
+        sendVoiceReply(chatId, reply)
+    }
+
+    /**
+     * The spoken copy rides after the text bubbles, so a slow or failed
+     * synthesizer never delays or eats the written reply. Error copy is not
+     * spoken - a voice note saying "something went wrong" reads worse than
+     * the sentence. Every failure is logged and swallowed: the text already
+     * landed.
+     */
+    private suspend fun sendVoiceReply(chatId: Long, reply: String) {
+        val synth = voiceOut ?: return
+        if (reply == strings.error || reply == strings.noProvider) return
+        val spoken = TelegramVoiceSynth.voiceText(reply) ?: return
+        runCatching { api.sendChatAction(chatId, ACTION_RECORD_VOICE) }
+        val audio = try {
+            synth(spoken)
+        } catch (e: Exception) {
+            log("voice synth failed: ${e.javaClass.simpleName}: ${e.message}")
+            null
+        } ?: return
+        runCatching {
+            if (audio.asVoiceNote) api.sendVoice(chatId, audio.bytes)
+            else api.sendAudio(chatId, audio.bytes, audio.filename, audio.mimeType)
+        }.onFailure { log("voice reply send failed: ${it.javaClass.simpleName}: ${it.message}") }
     }
 
     /**
@@ -219,6 +259,7 @@ class TelegramBridge(
         const val CMD_NEW = "/new"
         const val LONG_POLL_SEC = 50
         const val TYPING_TICK_MS = 4_000L
+        const val ACTION_RECORD_VOICE = "record_voice"
 
         /** Telegram's hard cap is 4096 UTF-16 units; leave headroom. */
         const val MAX_CHUNK = 3800

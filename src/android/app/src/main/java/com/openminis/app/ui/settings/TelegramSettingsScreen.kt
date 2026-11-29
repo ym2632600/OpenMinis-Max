@@ -35,6 +35,7 @@ fun TelegramSettingsScreen(onBack: () -> Unit) {
     val store = remember { TelegramBridgeStore.get(context) }
 
     var enabled by remember { mutableStateOf(store.enabled) }
+    var voiceReplies by remember { mutableStateOf(store.voiceRepliesEnabled) }
     var token by remember { mutableStateOf(store.botToken) }
     var userId by remember { mutableStateOf(store.allowedUserId.takeIf { it != 0L }?.toString() ?: "") }
 
@@ -62,6 +63,23 @@ fun TelegramSettingsScreen(onBack: () -> Unit) {
                     onCheckedChange = { on ->
                         enabled = on
                         store.enabled = on
+                        TelegramBridgeService.sync(context)
+                    },
+                )
+            },
+        )
+        SettingsRow(
+            title = stringResource(R.string.telegram_voice_replies),
+            subtitle = stringResource(R.string.telegram_voice_replies_subtitle),
+            showChevron = false,
+            showDivider = true,
+            minHeight = 72.dp,
+            trailing = {
+                Switch(
+                    checked = voiceReplies,
+                    onCheckedChange = { on ->
+                        voiceReplies = on
+                        store.voiceRepliesEnabled = on
                         TelegramBridgeService.sync(context)
                     },
                 )

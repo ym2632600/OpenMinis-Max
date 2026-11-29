@@ -39,6 +39,14 @@ class TelegramBridgeStore internal constructor(private val prefs: SharedPreferen
         get() = prefs.getString(KEY_SESSION_ID, "") ?: ""
         set(v) = prefs.edit().putString(KEY_SESSION_ID, v).apply()
 
+    /**
+     * Voice replies: the bot also answers with a voice note it speaks
+     * (system TTS rendered to a file, never played aloud). Off by default.
+     */
+    var voiceRepliesEnabled: Boolean
+        get() = prefs.getBoolean(KEY_VOICE_REPLIES, false)
+        set(v) = prefs.edit().putBoolean(KEY_VOICE_REPLIES, v).apply()
+
     val configured: Boolean get() = botToken.isNotBlank()
 
     companion object {
@@ -48,6 +56,7 @@ class TelegramBridgeStore internal constructor(private val prefs: SharedPreferen
         private const val KEY_ALLOWED_USER_ID = "allowed_user_id"
         private const val KEY_LAST_UPDATE_ID = "last_update_id"
         private const val KEY_SESSION_ID = "session_id"
+        private const val KEY_VOICE_REPLIES = "voice_replies"
 
         @Volatile private var instance: TelegramBridgeStore? = null
 

@@ -2,6 +2,7 @@ package com.openminis.app.telegram
 
 import com.openminis.app.network.NetworkHttp
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -144,6 +145,42 @@ class TelegramApi(
      */
     fun sendChatAction(chatId: Long, action: String = "typing") {
         post("sendChatAction", JSONObject().put("chat_id", chatId).put("action", action))
+    }
+
+    /**
+     * Sends the reply as a real voice note (Ogg/Opus): it lands in the chat
+     * with the round voice-note player, exactly like one the owner recorded.
+     */
+    fun sendVoice(chatId: Long, ogg: ByteArray) {
+        upload("sendVoice", chatId, "voice", ogg, "reply.ogg", "audio/ogg")
+    }
+
+    /**
+     * Player-style audio fallback (e.g. AAC/M4A on phones that cannot encode
+     * Opus): same spoken reply, a plainer bubble.
+     */
+    fun sendAudio(chatId: Long, audio: ByteArray, filename: String, mimeType: String) {
+        upload("sendAudio", chatId, "audio", audio, filename, mimeType)
+    }
+
+    /** One multipart/form-data upload carrying a chat id and a single file part. */
+    private fun upload(method: String, chatId: Long, field: String, bytes: ByteArray, filename: String, mimeType: String) {
+        val body = MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart("chat_id", chatId.toString())
+            .addFormDataPart(field, filename, bytes.toRequestBody(mimeType.toMediaType()))
+            .build()
+        val req = Request.Builder().url(url(method)).post(body).build()
+        http.newCall(req).execute().use { resp ->
+            val json = runCatching { JSONObject(resp.body?.string().orEmpty()) }.getOrNull()
+                ?: throw IOException("Telegram $method: non-JSON response (HTTP ${resp.code})")
+            if (!json.optBoolean("ok")) {
+                throw ApiException(
+                    "Telegram $method failed: ${json.optString("description", "HTTP ${resp.code}")}",
+                    json.optInt("error_code", resp.code),
+                )
+            }
+        }
     }
 
     /** Resolves a voice note's file id to its download locator. */

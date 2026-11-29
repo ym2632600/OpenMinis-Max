@@ -69,6 +69,32 @@ class TelegramApiTest {
     }
 
     @Test
+    fun `sendVoice posts the ogg as a multipart voice note`() {
+        server.enqueue(MockResponse().setBody("""{"ok":true,"result":{"message_id":10}}"""))
+        api.sendVoice(222, "OggS-payload".toByteArray())
+        val r = server.takeRequest()
+        assertEquals("/botTEST-TOKEN/sendVoice", r.path)
+        assertTrue(r.getHeader("Content-Type")!!.startsWith("multipart/form-data"))
+        val body = r.body.readUtf8()
+        assertTrue(body, body.contains("name=\"chat_id\""))
+        assertTrue(body, body.contains("222"))
+        assertTrue(body, body.contains("name=\"voice\"; filename=\"reply.ogg\""))
+        assertTrue(body, body.contains("OggS-payload"))
+    }
+
+    @Test
+    fun `sendAudio posts the file as a multipart audio attachment`() {
+        server.enqueue(MockResponse().setBody("""{"ok":true,"result":{"message_id":11}}"""))
+        api.sendAudio(7, "m4a-bytes".toByteArray(), "reply.m4a", "audio/mp4")
+        val r = server.takeRequest()
+        assertEquals("/botTEST-TOKEN/sendAudio", r.path)
+        val body = r.body.readUtf8()
+        assertTrue(body, body.contains("name=\"chat_id\""))
+        assertTrue(body, body.contains("name=\"audio\"; filename=\"reply.m4a\""))
+        assertTrue(body, body.contains("m4a-bytes"))
+    }
+
+    @Test
     fun `a telegram error becomes ApiException with the code`() {
         server.enqueue(MockResponse().setResponseCode(401).setBody("""{"ok":false,"error_code":401,"description":"Unauthorized"}"""))
         try {

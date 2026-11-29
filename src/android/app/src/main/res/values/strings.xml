@@ -3007,4 +3007,6 @@
     <string name="telegram_reply_no_provider">Minis has no model configured right now - open the app and set up a provider first.</string>
     <string name="telegram_reply_voice_unsupported">Sorry, voice notes are not supported on this phone (needs Android 10 or newer).</string>
     <string name="telegram_reply_voice_failed">Sorry, I could not make out that voice note. Try again, or type it?</string>
+    <string name="telegram_voice_replies">Voice replies</string>
+    <string name="telegram_voice_replies_subtitle">The bot also answers with a spoken voice note</string>
 </resources>

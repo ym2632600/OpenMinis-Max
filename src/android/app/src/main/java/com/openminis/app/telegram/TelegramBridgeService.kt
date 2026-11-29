@@ -96,6 +96,11 @@ class TelegramBridgeService : Service() {
                 ),
                 voiceDecoder = { ogg -> TelegramVoiceDecoder.oggToWav(ogg) },
                 transcriber = { wav -> transcribeVoice(wav) },
+                voiceOut = if (store.voiceRepliesEnabled) {
+                    { text -> synthesizeVoiceReply(text) }
+                } else {
+                    null
+                },
                 log = { AppLogger.info(TAG, "[Telegram] $it") },
             )
             AppLogger.info(TAG, "[Telegram] bridge poll loop starting")
@@ -141,6 +146,22 @@ class TelegramBridgeService : Service() {
                 })
             }
         }
+
+    /**
+     * The reply spoken into an Ogg/Opus voice note (or an M4A audio file on
+     * phones that cannot encode Opus). Null at any failure - the bridge then
+     * simply stays text-only for that reply.
+     */
+    private suspend fun synthesizeVoiceReply(text: String): TelegramBridge.VoiceAudio? {
+        val wav = TelegramTts.synthesize(applicationContext, text) ?: return null
+        val pcm = TelegramVoiceSynth.wavToPcm(wav) ?: return null
+        TelegramVoiceSynth.pcmToOggOpus(pcm)?.let {
+            return TelegramBridge.VoiceAudio(it, "audio/ogg", "reply.ogg", asVoiceNote = true)
+        }
+        return TelegramVoiceSynth.pcmToM4a(pcm)?.let {
+            TelegramBridge.VoiceAudio(it, "audio/mp4", "reply.m4a", asVoiceNote = false)
+        }
+    }
 
     private fun notification(): Notification =
         NotificationCompat.Builder(this, CHANNEL_ID)
