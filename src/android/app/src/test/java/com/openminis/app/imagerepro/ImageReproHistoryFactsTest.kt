@@ -190,7 +190,7 @@ class ImageReproHistoryFactsTest {
         assertOrdered(prepare,
             "mediaStore.saveMedia(",
             "val downscaled = ImageBudget.downscaleForModel(rawBytes)",
-            "val uploadOk = try { dest.writeBytes(rawBytes); true }",
+            "dest.writeBytes(rawBytes)",
             "val inferenceMime = ImageBudget.sniffFormat(inferenceBytes).mimeType ?: mimeType")
     }
 
