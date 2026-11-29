@@ -4,10 +4,13 @@
 # the ui-screenshots artifact. Never fails the build: screenshot capture is
 # best-effort so a flaky emulator does not block the APK pipeline.
 #
-# Pass 1 (EN, default theme): home, chat, voice-chat, settings.
-# Pass 2 (EN, Glass on): home, chat, settings - the C16 glass bars are a
-#   settings toggle, so the pass seeds appearance_prefs before relaunching.
-# Pass 3 (AR locale, Glass on): the same three screens, RTL + values-ar.
+# Pass 1 (EN, glass off): home, chat, settings, appearance.
+# Passes 2-4 (EN): subtle / standard / strong glass - home + chat each, plus
+#   the appearance screen once (it shows the four-level glass row).
+# Pass 5 (AR locale, strong glass): home, chat, appearance - RTL mirrored.
+# Pass 6 (AR locale, glass off): home + chat - RTL with the plain theme.
+# The level lives in appearance_prefs (AppearanceScreen KEY_GLASS_LEVEL);
+# each pass seeds the pref while the app is stopped, then relaunches.
 set -uxo pipefail
 
 mkdir -p shots
@@ -41,49 +44,52 @@ open_and_shot() {  # $1 = deep link or "", $2 = filename
   shot "$2"
 }
 
-# ── Pass 1: default theme, English ───────────────────────────────────────────
-open_and_shot "" 01-home.png
-open_and_shot "minis://action/new_chat" 02-chat.png
-open_and_shot "minis://action/voice_chat" 03-voice.png
-open_and_shot "minis://settings" 04-settings.png
-
-# ── Pass 2: Glass on, English ────────────────────────────────────────────────
-# The Glass toggle lives in plain appearance prefs (AppearanceScreen
-# KEY_GLASS_EFFECT); seed it while the app is stopped, then relaunch.
-adb root || true
-sleep 2
-adb wait-for-device
-adb shell am force-stop "$PKG" || true
-cat > /tmp/appearance_prefs.xml <<'PREFS'
+seed_glass() {  # $1 = off|subtle|standard|strong
+  adb root || true
+  sleep 2
+  adb wait-for-device
+  adb shell am force-stop "$PKG" || true
+  cat > /tmp/appearance_prefs.xml <<PREFS
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map>
-    <boolean name="glass_effect" value="true" />
+    <string name="glass_level">$1</string>
 </map>
 PREFS
-adb push /tmp/appearance_prefs.xml "/data/data/$PKG/shared_prefs/appearance_prefs.xml" || true
+  adb push /tmp/appearance_prefs.xml "/data/data/$PKG/shared_prefs/appearance_prefs.xml" || true
+}
 
-open_and_shot "" 05-home-glass.png
-# Diagnostics for the home setup-card subtitle clipping (1.21 investigation):
-# a settled re-shot rules out capture/animation artifacts, the uiautomator
-# dump gives the subtitle node's exact layout bounds, and font_scale rules
-# out a system-level scale surprise.
-sleep 8
-shot 05b-home-glass-settled.png
-adb shell settings get system font_scale > shots/05c-font-scale.txt || true
-adb exec-out uiautomator dump /dev/tty > shots/05d-ui-dump.xml 2>/dev/null || adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml shots/05d-ui-dump.xml || true
-open_and_shot "minis://action/new_chat" 06-chat-glass.png
-open_and_shot "minis://settings" 07-settings-glass.png
+# ── Pass 1: glass off, English ───────────────────────────────────────────────
+seed_glass off
+open_and_shot "" 01-home.png
+open_and_shot "minis://action/new_chat" 02-chat.png
+open_and_shot "minis://settings" 03-settings.png
+open_and_shot "minis://settings/appearance" 04-appearance.png
 
-# ── Pass 3: Glass on, Arabic locale (RTL + values-ar) ────────────────────────
+# ── Passes 2-4: each glass level, English ────────────────────────────────────
+for LEVEL in subtle standard strong; do
+  seed_glass "$LEVEL"
+  open_and_shot "" "05-home-glass-$LEVEL.png"
+  open_and_shot "minis://action/new_chat" "06-chat-glass-$LEVEL.png"
+done
+seed_glass standard
+open_and_shot "minis://settings/appearance" 07-appearance-glass-standard.png
+
+# ── Pass 5: strong glass, Arabic locale (RTL mirrored + values-ar) ───────────
 adb root || true
 if adb shell setprop persist.sys.locale ar-EG; then
   adb shell setprop ctl.restart zygote || true
   adb wait-for-device
   while [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" != "1" ]; do sleep 2; done
   sleep 8
-  open_and_shot "" 08-home-arabic-glass.png
-  open_and_shot "minis://action/new_chat" 09-chat-arabic-glass.png
-  open_and_shot "minis://settings" 10-settings-arabic-glass.png
+  seed_glass strong
+  open_and_shot "" 08-home-arabic-glass-strong.png
+  open_and_shot "minis://action/new_chat" 09-chat-arabic-glass-strong.png
+  open_and_shot "minis://settings/appearance" 10-appearance-arabic-glass-strong.png
+
+  # ── Pass 6: glass off, Arabic locale (plain RTL) ───────────────────────────
+  seed_glass off
+  open_and_shot "" 11-home-arabic.png
+  open_and_shot "minis://action/new_chat" 12-chat-arabic.png
 fi
 
 ls -la shots/
