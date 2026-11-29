@@ -125,7 +125,7 @@ class ChatRowKeyStabilityTest {
         val screen = ProductionSources.read("ui/chat/ChatScreen.kt")
         assertTrue(screen.contains("val liveIds = liveMessageTracker.update(msgs, stream.keys)"))
         assertTrue(screen.contains("buildFlatChatItems(msgs.take(splitIdx), sessionId, liveMessageIds = liveIds)"))
-        assertTrue(screen.contains("seedKeys = frozenKeys, liveMessageIds = liveIds)"))
+        assertTrue(screen.contains("seedKeys = frozenCache.keys, liveMessageIds = liveIds)"))
         assertTrue(ProductionSources.read("ui/chat/HelperUi.kt").contains("liveMessageTracker.update(merged, streaming.keys)"))
     }
 
