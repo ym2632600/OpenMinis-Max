@@ -38,7 +38,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -3627,6 +3628,15 @@ private fun OnboardingLanding(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            // [T-setup-card-subtitle-clip] Scrollable, not just centered:
+            // foundation-layout measures a Column's children with the
+            // remaining main-axis space, so on short screens (e.g. the
+            // 320x640 CI emulator) the over-tall landing crushed the last
+            // card's subtitle to the leftover pixels and sliced its
+            // descenders ("Tap to begin" laid out in a 12px box). With a
+            // scroll state the children get unbounded height and every card
+            // lays out naturally; tall screens keep the centered look.
+            .verticalScroll(rememberScrollState())
             // Bottom padding ≈ top-bar height so the content visually centers
             // relative to the whole screen, not just the Scaffold inner area.
             .padding(horizontal = 32.dp)
@@ -3676,9 +3686,7 @@ private fun OnboardingLanding(
 
             SetupStepCard(
                 number = 2,
-                // TEMP-DEBUG(T-setup-card-subtitle-clip): force a two-line title to
-                // test whether a wrapped title collapses the sibling subtitle box.
-                title = "Select Your Preferred Models",
+                title = stringResource(R.string.sessionlist_welcome_step2_title),
                 subtitle = when {
                     hasGroups -> stringResource(R.string.sessionlist_welcome_step_done)
                     hasProviders -> stringResource(R.string.sessionlist_welcome_step2_subtitle)
@@ -3800,19 +3808,6 @@ private fun SetupStepCard(
             )
             Text(
                 text = subtitle,
-                // [T-setup-card-subtitle-clip] On the CI emulator this single
-                // line measured a 12px paragraph - short of its own descent -
-                // under a wrapped two-line title, and text drawing clips at
-                // the layout bottom, so the p/g tails were sliced (ui-dump
-                // bounds [92,550][166,562]; the style token is 16.sp). Style
-                // overrides did not move it (same style object measures 16-17px
-                // on sibling cards), so give the layout real vertical room and
-                // center the paragraph inside it: whatever box the paragraph
-                // picks, the tails stay inside the clipped bounds.
-                modifier = Modifier
-                    .heightIn(min = 20.dp)
-                    .background(Color(0x33FF0000)) // TEMP-DEBUG: show the outer box
-                    .wrapContentHeight(Alignment.CenterVertically),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
