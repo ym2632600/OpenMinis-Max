@@ -3797,7 +3797,20 @@ private fun SetupStepCard(
             )
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
+                // [T-setup-card-subtitle-clip] With the stock bodySmall style
+                // (lineHeight span + includeFontPadding=false, M3 defaults),
+                // this single line measured a 12px box on the CI emulator -
+                // short of its own descent - and the p/g tails were sliced at
+                // the baseline (uiautomator bounds [92,550][166,562] vs the
+                // 16.sp token). Dropping the lineHeight span and using legacy
+                // font padding keeps the full ascent..bottom box, so
+                // descenders always paint; the visual line box is the same.
+                style = MaterialTheme.typography.bodySmall.copy(
+                    lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified,
+                    platformStyle = androidx.compose.ui.text.PlatformTextStyle(
+                        includeFontPadding = true,
+                    ),
+                ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
