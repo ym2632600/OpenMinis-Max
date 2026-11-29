@@ -3782,7 +3782,10 @@ private fun SetupStepCard(
         }
 
         Column(
-            modifier = Modifier.weight(1f).height(56.dp),
+            // heightIn, not height: a fixed 56.dp clipped the subtitle when
+            // the title wrapped to two lines ("Start a Conversation"). One-line
+            // titles keep the original 56.dp row height; wrapped ones grow.
+            modifier = Modifier.weight(1f).heightIn(min = 56.dp),
             verticalArrangement = Arrangement.Center,
         ) {
             Text(
