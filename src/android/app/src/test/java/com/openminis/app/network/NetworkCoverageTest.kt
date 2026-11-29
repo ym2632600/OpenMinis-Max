@@ -148,6 +148,7 @@ class NetworkCoverageTest {
         assertHas("data/repository/SkillRepository.kt", "NetworkHttp.DEFAULT_TAG, baseHttpClient)")
         assertHas("offload/WeatherManager.kt", "NetworkHttp.DEFAULT_TAG, baseClient)")
         assertHas("provider/ModelsDevApi.kt", "NetworkHttp.DEFAULT_TAG, client)")
+        assertHas("telegram/TelegramApi.kt", "NetworkHttp.client(NetworkHttp.DEFAULT_TAG, base)")
         assertHas("provider/voice/VoiceProvider.kt", "NetworkHttp.DEFAULT_TAG, baseHttpClient)")
         assertHas("MinisApp.kt", "NetworkHttp.DEFAULT_TAG, base).newCall(request)", "val base = okhttp3.OkHttpClient()")
         for (f in listOf("ui/settings/MinisSkillsBrowserScreen.kt", "ui/settings/SkillsManagementScreen.kt", "ui/components/FullscreenImageViewer.kt")) {
@@ -196,6 +197,8 @@ class NetworkCoverageTest {
             "provider/openai/CodexModelsApi.kt", "provider/openai/OpenAIModelsApi.kt", "provider/openai/OpenAIProvider.kt",
             "provider/openrouter/OpenRouterModelsApi.kt", "provider/voice/VoiceProvider.kt", "quota/QuotaAdapters.kt",
             "mcp/oauth/MCPOAuthDiscovery.kt",
+            // The Telegram bridge's bot client follows the default route.
+            "telegram/TelegramApi.kt",
             // MCPOAuthController's own default client is unused in the app: the
             // screen injects mcpOAuthHttp (NetworkHttp.following, NetworkFollowingClientTest).
             "mcp/oauth/MCPOAuthController.kt", "ui/settings/MCPIntegrationsScreen.kt",

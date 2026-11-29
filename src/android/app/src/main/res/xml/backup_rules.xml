@@ -25,4 +25,6 @@
     <exclude domain="sharedpref" path="ssh_hosts_plain_fallback.xml" />
     <exclude domain="sharedpref" path="minis_sync_secrets.xml" />
     <exclude domain="sharedpref" path="minis_sync_secrets_plain_fallback.xml" />
+    <exclude domain="sharedpref" path="telegram_bridge.xml" />
+    <exclude domain="sharedpref" path="telegram_bridge_plain_fallback.xml" />
 </full-backup-content>

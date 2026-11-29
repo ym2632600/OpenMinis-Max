@@ -26,6 +26,8 @@
         <exclude domain="sharedpref" path="ssh_hosts_plain_fallback.xml" />
         <exclude domain="sharedpref" path="minis_sync_secrets.xml" />
         <exclude domain="sharedpref" path="minis_sync_secrets_plain_fallback.xml" />
+        <exclude domain="sharedpref" path="telegram_bridge.xml" />
+        <exclude domain="sharedpref" path="telegram_bridge_plain_fallback.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="provider_secrets.xml" />
@@ -46,5 +48,7 @@
         <exclude domain="sharedpref" path="ssh_hosts_plain_fallback.xml" />
         <exclude domain="sharedpref" path="minis_sync_secrets.xml" />
         <exclude domain="sharedpref" path="minis_sync_secrets_plain_fallback.xml" />
+        <exclude domain="sharedpref" path="telegram_bridge.xml" />
+        <exclude domain="sharedpref" path="telegram_bridge_plain_fallback.xml" />
     </device-transfer>
 </data-extraction-rules>

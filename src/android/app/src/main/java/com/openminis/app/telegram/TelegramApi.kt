@@ -1,5 +1,6 @@
 package com.openminis.app.telegram
 
+import com.openminis.app.network.NetworkHttp
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -166,9 +167,13 @@ class TelegramApi(
     companion object {
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
 
-        /** Client tuned for long polling: the read timeout must outlive the hold. */
+        /**
+         * Client tuned for long polling: the read timeout must outlive the
+         * hold. Bot API traffic follows Settings > Network like every other
+         * app request (NetworkCoverageTest enforces the accounting).
+         */
         fun longPollClient(base: OkHttpClient = OkHttpClient()): OkHttpClient =
-            base.newBuilder()
+            NetworkHttp.client(NetworkHttp.DEFAULT_TAG, base).newBuilder()
                 .connectTimeout(20, TimeUnit.SECONDS)
                 .readTimeout(70, TimeUnit.SECONDS)
                 .writeTimeout(20, TimeUnit.SECONDS)
