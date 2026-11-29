@@ -13477,11 +13477,23 @@ class ChatViewModel(
             // happens before the reader takes a slot, so it never holds one a
             // writer needs.
             val batchNames = toolCalls.map { it.second }
+            // [T-batch-same-path-writers] Target paths of file_write /
+            // file_edit calls, for same-path serialization (see
+            // BatchToolOrder.samePathWritersBefore). Extracted from the raw
+            // args; a null entry opts the call out of path ordering.
+            val batchPaths = toolCalls.map { (_, name, args) ->
+                if (name in BatchToolOrder.PATH_WRITERS) {
+                    try { args.optString("path", "").takeIf { it.isNotBlank() } } catch (_: Exception) { null }
+                } else {
+                    null
+                }
+            }
             val slotJobs = arrayOfNulls<kotlinx.coroutines.Job>(toolCalls.size)
             kotlinx.coroutines.coroutineScope {
                 toolCalls.mapIndexed { slotIndex, (id, name, args) ->
                     async {
-                        val earlierWriters = BatchToolOrder.writersBefore(slotIndex, batchNames)
+                        val earlierWriters = BatchToolOrder.writersBefore(slotIndex, batchNames) +
+                            BatchToolOrder.samePathWritersBefore(slotIndex, batchNames, batchPaths)
                         if (earlierWriters.isNotEmpty()) {
                             val waitStart = System.currentTimeMillis()
                             earlierWriters.forEach { slotJobs[it]?.join() }
