@@ -3676,7 +3676,9 @@ private fun OnboardingLanding(
 
             SetupStepCard(
                 number = 2,
-                title = stringResource(R.string.sessionlist_welcome_step2_title),
+                // TEMP-DEBUG(T-setup-card-subtitle-clip): force a two-line title to
+                // test whether a wrapped title collapses the sibling subtitle box.
+                title = "Select Your Preferred Models",
                 subtitle = when {
                     hasGroups -> stringResource(R.string.sessionlist_welcome_step_done)
                     hasProviders -> stringResource(R.string.sessionlist_welcome_step2_subtitle)
@@ -3809,6 +3811,7 @@ private fun SetupStepCard(
                 // picks, the tails stay inside the clipped bounds.
                 modifier = Modifier
                     .heightIn(min = 20.dp)
+                    .background(Color(0x33FF0000)) // TEMP-DEBUG: show the outer box
                     .wrapContentHeight(Alignment.CenterVertically),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
