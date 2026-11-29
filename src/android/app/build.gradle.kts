@@ -36,8 +36,8 @@ android {
         applicationId = "com.openminis.max"
         minSdk = 26
         targetSdk = 35
-        versionCode = 40
-        versionName = "1.18"
+        versionCode = 41
+        versionName = "1.19"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -403,6 +403,14 @@ dependencies {
     implementation(composeBom)
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
+
+    // C16 glass theme: real backdrop blur behind the floating bars (API 31+;
+    // a translucent tinted scrim below). 1.6.10 is the last Haze release
+    // compiled against Kotlin 2.1, this project's toolchain - 1.7+/2.x need
+    // Kotlin 2.3+. Both artifacts must stay on one version (Haze requires it,
+    // GlassThemeWiringTest enforces it).
+    implementation("dev.chrisbanes.haze:haze:1.6.10")
+    implementation("dev.chrisbanes.haze:haze-materials:1.6.10")
 
     // [T-android-tablet-split] Adaptive list-detail layout for tablets/large
     // windows. Version pinned explicitly rather than left to the BOM: the

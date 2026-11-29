@@ -39,17 +39,28 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.openminis.app.i18n.uppercaseForDisplay
+import com.openminis.app.ui.theme.LocalHazeState
+import com.openminis.app.ui.theme.glassBackdrop
+import com.openminis.app.ui.theme.glassBar
+import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
+import dev.chrisbanes.haze.materials.HazeMaterials
 
 /**
  * Shared primitives for settings pages. Grouped-card layout (iOS inset-grouped style).
@@ -63,7 +74,7 @@ import com.openminis.app.i18n.uppercaseForDisplay
 
 // ─── Scaffold ──────────────────────────────────────────────────────────────────
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalHazeMaterialsApi::class)
 @Composable
 fun SettingsScaffold(
     title: String,
@@ -90,22 +101,99 @@ fun SettingsScaffold(
     bottomBar: @Composable (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Scaffold(
-        topBar = {
-            val titleSlot: @Composable () -> Unit = {
-                Text(
-                    title,
-                    fontWeight = FontWeight.SemiBold,
-                )
+    val titleSlot: @Composable () -> Unit = {
+        Text(
+            title,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+    val navigationSlot: @Composable () -> Unit = {
+        when {
+            navigation != null -> navigation()
+            onBack != null -> IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
             }
-            val navigationSlot: @Composable () -> Unit = {
-                when {
-                    navigation != null -> navigation()
-                    onBack != null -> IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
+        }
+    }
+
+    val glassHaze = LocalHazeState.current
+    if (glassHaze != null) {
+        // C16 glass layout: the bars FLOAT over the content, which scrolls
+        // beneath them and is captured (glassBackdrop) as the backdrop their
+        // blur (glassBar) samples - the frosted read the flat translucent
+        // layout could never give. Reached only while glass is on; the
+        // Scaffold path below stays the default-theme layout, untouched.
+        val barStyle = HazeMaterials.thin(containerColor = MaterialTheme.colorScheme.background)
+        var topBarHeight by remember { mutableIntStateOf(0) }
+        var bottomBarHeight by remember { mutableIntStateOf(0) }
+        val density = LocalDensity.current
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .glassBackdrop()
+                .background(MaterialTheme.colorScheme.background),
+        ) {
+            val glassMod = Modifier
+                .fillMaxSize()
+                .padding(
+                    top = with(density) { topBarHeight.toDp() },
+                    bottom = with(density) { bottomBarHeight.toDp() },
+                )
+                .imePadding()
+            Column(
+                modifier = if (scrollable) glassMod.verticalScroll(rememberScrollState()) else glassMod,
+                content = content,
+            )
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .onGloballyPositioned { topBarHeight = it.size.height }
+                    .glassBar(barStyle),
+            ) {
+                if (centerTitle) {
+                    CenterAlignedTopAppBar(
+                        title = titleSlot,
+                        navigationIcon = navigationSlot,
+                        actions = { actions?.invoke() },
+                        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                            containerColor = Color.Transparent,
+                        ),
+                    )
+                } else {
+                    TopAppBar(
+                        title = titleSlot,
+                        navigationIcon = navigationSlot,
+                        actions = { actions?.invoke() },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color.Transparent,
+                        ),
+                    )
                 }
             }
+            if (bottomBar != null) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .onGloballyPositioned { bottomBarHeight = it.size.height }
+                        .glassBar(barStyle),
+                ) { bottomBar() }
+            }
+            if (floatingActionButton != null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(
+                            end = 16.dp,
+                            bottom = with(density) { bottomBarHeight.toDp() } + 16.dp,
+                        ),
+                ) { floatingActionButton() }
+            }
+        }
+        return
+    }
+
+    Scaffold(
+        topBar = {
             if (centerTitle) {
                 CenterAlignedTopAppBar(
                     title = titleSlot,

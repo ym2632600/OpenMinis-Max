@@ -12,6 +12,7 @@ import android.graphics.drawable.GradientDrawable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -210,12 +211,19 @@ fun MinisTheme(
     val typography = scaledTypography(fontScale)
     val chatPalette = if (darkTheme) DarkChatPalette else LightChatPalette
 
+    // C16: the shared haze state exists only while glass is on, so every
+    // glassBar / glassBackdrop modifier is a no-op in the default theme.
+    val hazeState = remember { dev.chrisbanes.haze.HazeState() }
     MaterialTheme(
         colorScheme = colorScheme,
         shapes = MinisShapes,
         typography = typography,
     ) {
-        CompositionLocalProvider(LocalChatPalette provides chatPalette, content = content)
+        CompositionLocalProvider(
+            LocalHazeState provides (if (glassEffect) hazeState else null),
+            LocalChatPalette provides chatPalette,
+            content = content,
+        )
     }
 }
 

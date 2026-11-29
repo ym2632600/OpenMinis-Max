@@ -242,6 +242,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.zIndex
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.ui.text.font.FontFamily
@@ -305,6 +306,11 @@ import com.openminis.app.data.repository.MemoryRepository
 import com.openminis.app.data.repository.ProviderRepository
 import com.openminis.app.ui.browser.BrowserSheet
 import com.openminis.app.ui.theme.ChatColors
+import com.openminis.app.ui.theme.LocalHazeState
+import com.openminis.app.ui.theme.glassBackdrop
+import com.openminis.app.ui.theme.glassBar
+import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
+import dev.chrisbanes.haze.materials.HazeMaterials
 import com.openminis.app.ui.components.MinisTextButton
 import com.openminis.app.ui.components.safeLaunchPicker
 
@@ -511,7 +517,7 @@ private data class ScrollFollowKey(
     val blockSig: Long,
 )
 
-@OptIn(ExperimentalMaterial3Api::class, kotlinx.coroutines.FlowPreview::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, kotlinx.coroutines.FlowPreview::class, ExperimentalLayoutApi::class, ExperimentalHazeMaterialsApi::class)
 @Composable
 fun ChatScreen(
     sessionId: String,
@@ -2972,14 +2978,16 @@ fun ChatScreen(
         // map (which is last-writer-wins across sessions).
         LocalMarkdownSessionId provides sessionId,
     ) {
-    Scaffold(
-        containerColor = ChatColors.background,
-        contentWindowInsets = WindowInsets(0),
-        // [T-port-sched-pill] The top bar slot is the app bar plus, below it,
-        // the scheduled-task pill, so the list (padded by the Scaffold) starts
-        // under the pill instead of scrolling beneath it. The app bar keeps
-        // its old indentation to keep this diff small.
-        topBar = { Column {
+    // C16 glass: the chat top bar is hoisted so glass mode can float it over
+    // the message list (which scrolls beneath and feeds the blur) instead of
+    // the Scaffold docking it above the content. With glass off it is passed
+    // to the Scaffold's topBar slot exactly as before.
+    val glassHaze = LocalHazeState.current
+    val chatGlassBarStyle = HazeMaterials.thin(containerColor = ChatColors.background)
+    var chatGlassBarHeight by remember { mutableIntStateOf(0) }
+    val chatGlassDensity = LocalDensity.current
+    val chatTopBar: @Composable () -> Unit = {
+        Column {
             TopAppBar(
                 title = {
                     // iOS-style centered layout: "Minis" + group row + provider·model row
@@ -3741,8 +3749,10 @@ fun ChatScreen(
                 },
                 windowInsets = WindowInsets.statusBars,
                 colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
-                    containerColor = ChatColors.background.copy(alpha = 0.92f),
-                    scrolledContainerColor = ChatColors.background.copy(alpha = 0.92f),
+                    // C16 glass: the floating bar is transparent so the haze
+                    // blur + tint behind it is the visible surface.
+                    containerColor = if (glassHaze != null) Color.Transparent else ChatColors.background.copy(alpha = 0.92f),
+                    scrolledContainerColor = if (glassHaze != null) Color.Transparent else ChatColors.background.copy(alpha = 0.92f),
                 ),
                 // [T-android-topbar-shrink] 76dp → 68dp. The earlier
                 // T-topbar-model-row-clip fix bumped 60dp → 76dp to give the
@@ -3764,7 +3774,16 @@ fun ChatScreen(
             // its id on the first message, while `sessionId` here stays the
             // draft id - so the pill matched no task in a chat started fresh.
             ScheduledTaskPill(currentSessionId = { viewModel.currentSessionId })
-        } },
+        }
+    }
+    Scaffold(
+        containerColor = ChatColors.background,
+        contentWindowInsets = WindowInsets(0),
+        // [T-port-sched-pill] The top bar slot is the app bar plus, below it,
+        // the scheduled-task pill, so the list (padded by the Scaffold) starts
+        // under the pill instead of scrolling beneath it. Glass mode floats
+        // the same bar over the list instead (see chatTopBar above).
+        topBar = { if (glassHaze == null) chatTopBar() },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         // [T-android-scroll-fab-content-inset] The chat pane's own width, used
@@ -3775,8 +3794,21 @@ fun ChatScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .imePadding()
+                .glassBackdrop()
                 .onGloballyPositioned { chatPaneWidthPx = it.size.width },
         ) {
+        if (glassHaze != null) {
+            // C16 glass: the floating bar. The list's top contentPadding below
+            // grows by this bar's measured height so the first message can
+            // scroll out from under the blur.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .zIndex(1f)
+                    .onGloballyPositioned { chatGlassBarHeight = it.size.height }
+                    .glassBar(chatGlassBarStyle),
+            ) { chatTopBar() }
+        }
         Column(
             modifier = Modifier.fillMaxSize(),
         ) {
@@ -4637,7 +4669,9 @@ fun ChatScreen(
                     // breath under the title bar. Bottom padding and inter-
                     // message spacing are untouched.
                     contentPadding = PaddingValues(
-                        top = 4.dp,
+                        // C16 glass: with the bar floating over the list, the
+                        // visual-top padding grows by its measured height.
+                        top = 4.dp + with(chatGlassDensity) { chatGlassBarHeight.toDp() },
                         bottom = if (bottomReserve == 0.dp) 12.dp else bottomReserve,
                     ),
                     modifier = Modifier

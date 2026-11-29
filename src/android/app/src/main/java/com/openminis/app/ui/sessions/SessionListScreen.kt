@@ -128,6 +128,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -155,6 +156,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.SolidColor
@@ -167,6 +169,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -181,7 +184,13 @@ import androidx.compose.ui.unit.sp
 import com.openminis.app.R
 import com.openminis.app.data.db.ChatSessionEntity
 import com.openminis.app.data.db.FolderEntity
+import androidx.compose.material3.TopAppBarDefaults
 import com.openminis.app.ui.theme.ChatColors
+import com.openminis.app.ui.theme.LocalHazeState
+import com.openminis.app.ui.theme.glassBackdrop
+import com.openminis.app.ui.theme.glassBar
+import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
+import dev.chrisbanes.haze.materials.HazeMaterials
 import com.openminis.app.ui.theme.minisFabColor
 import com.openminis.app.data.repository.ChatRepository
 import com.openminis.app.data.repository.ProviderRepository
@@ -592,7 +601,7 @@ private fun relativeDate(context: Context, timestamp: Long): String {
     return "$month/$day"
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalHazeMaterialsApi::class)
 @Composable
 fun SessionListScreen(
     chatRepository: ChatRepository,
@@ -969,9 +978,15 @@ fun SessionListScreen(
     val scheduledBadgeCount = com.openminis.app.scheduled.ScheduledTaskStore
         .homeBadgeCount(scheduledTaskCount, showScheduledBadge)
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
+    // C16 glass: the home top bar is hoisted so glass mode can float it over
+    // the session list (blurred via glassBar) instead of the Scaffold docking
+    // it. With glass off it is passed to the Scaffold's topBar slot unchanged.
+    val glassHaze = LocalHazeState.current
+    val sessionsGlassBarStyle = HazeMaterials.thin(containerColor = MaterialTheme.colorScheme.background)
+    var sessionsGlassBarHeight by remember { mutableIntStateOf(0) }
+    val sessionsGlassDensity = LocalDensity.current
+    val sessionsTopBar: @Composable () -> Unit = {
+        TopAppBar(
                 title = {
                     if (isSelecting) {
                         Text(
@@ -1119,22 +1134,47 @@ fun SessionListScreen(
                         }
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    // C16 glass: the floating bar is transparent so the haze
+                    // blur + tint behind it is the visible surface.
+                    containerColor = if (glassHaze != null) Color.Transparent else MaterialTheme.colorScheme.surface,
+                ),
             )
-        },
+    }
+    Scaffold(
+        topBar = { if (glassHaze == null) sessionsTopBar() },
         // No default FAB — we draw dual FABs manually at bottom
     ) { padding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding)
+                .glassBackdrop(),
         ) {
+            if (glassHaze != null) {
+                // C16 glass: the floating bar; the list's top contentPadding
+                // below keeps content reachable under it.
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .zIndex(1f)
+                        .onGloballyPositioned { sessionsGlassBarHeight = it.size.height }
+                        .glassBar(sessionsGlassBarStyle),
+                ) { sessionsTopBar() }
+            }
             // Main content — render an empty frame until the first DB
             // emission lands. Otherwise `sessions.isEmpty()` reads true for
             // the brief window before Room delivers real data and the
             // onboarding flashes on top of existing user history. Mirrors
             // iOS `didInitialLoad` on ContentView. The transition is usually
             // sub-200ms, so no spinner.
-            if (isInitialLoadComplete) Column(modifier = Modifier.fillMaxSize()) {
+            if (isInitialLoadComplete) Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    // C16 glass: with the bar floating, keep the search chips
+                    // and onboarding clear of the blur.
+                    .padding(top = with(sessionsGlassDensity) { sessionsGlassBarHeight.toDp() }),
+            ) {
                 // [A10] Activity-date filter chips, visible while searching.
                 if (isSearchActive) {
                     SearchDateFilterRow(
