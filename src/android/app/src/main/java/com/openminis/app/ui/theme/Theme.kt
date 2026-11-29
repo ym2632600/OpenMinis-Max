@@ -251,19 +251,16 @@ private fun TextStyle.scale(factor: Float): TextStyle =
     if (factor == 1f) this else copy(fontSize = fontSize * factor)
 
 /**
- * [T-fa-locale] Each paragraph takes its direction from its own text, but
- * stays left-aligned.
+ * Each paragraph takes its direction from its own text and aligns to its
+ * start edge.
  *
- * The app keeps a left-to-right layout in every language (LocaleWrap.forceLtr),
- * and under an LTR layout Compose otherwise lays every paragraph out LTR too.
- * Persian text that mixes in Latin words ("کلیدهای API و ورود با OAuth") then
- * comes out in left-to-right word order, which a Persian reader reads
- * scrambled. Content direction fixes the word order; Left (not Start, which
- * would follow an RTL paragraph to the right edge) keeps every label where it
- * sits today. For left-to-right text both are what it already had.
+ * RTL languages (Arabic, Persian) get a mirrored layout, so Start keeps a
+ * right-to-left paragraph on the right edge. TextDirection.Content keeps
+ * mixed text ("کلیدهای API و ورود با OAuth") in the right word order.
+ * For left-to-right text both are what it already had.
  */
 private fun TextStyle.bidi(): TextStyle =
-    copy(textDirection = TextDirection.Content, textAlign = TextAlign.Left)
+    copy(textDirection = TextDirection.Content, textAlign = TextAlign.Start)
 
 private fun scaledTypography(factor: Float): Typography {
     val base = Typography()

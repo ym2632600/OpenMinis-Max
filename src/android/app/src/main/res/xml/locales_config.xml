@@ -69,8 +69,11 @@
     <!-- Czech. one/few/many/other: few = 2..4, other = 5+, many = decimals
          only. Flat count strings use the count-neutral "Label: %d" form. -->
     <locale android:name="cs"/>
+    <!-- Arabic. Six CLDR plural categories (zero/one/two/few/many/other);
+         translated strings carry every form they need. Right-to-left; the
+         layout mirrors for it. -->
+    <locale android:name="ar"/>
     <!-- Persian (Iran). one/other; a noun after a numeral stays singular.
-         Right-to-left text, but the app keeps its left-to-right layout
-         (LocaleWrap.forceLtr), so no screen is mirrored. -->
+         Right-to-left; the layout mirrors for it. -->
     <locale android:name="fa"/>
 </locale-config>

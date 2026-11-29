@@ -259,9 +259,11 @@ private val languageOptions = listOf(
     LanguageOption("hu", "\uD83C\uDDED\uD83C\uDDFA", "Magyar"),
     // cs: flag \uD83C\uDDE8\uD83C\uDDFF (CZ), self-name \u010Ce\u0161tina.
     LanguageOption("cs", "\uD83C\uDDE8\uD83C\uDDFF", "\u010Ce\u0161tina"),
+    // ar: flag \uD83C\uDDEA\uD83C\uDDEC (EG), self-name \u0627\u0644\u0639\u0631\u0628\u064A\u0629 (Arabic).
+    // Right-to-left; the layout mirrors for it.
+    LanguageOption("ar", "\uD83C\uDDEA\uD83C\uDDEC", "\u0627\u0644\u0639\u0631\u0628\u064A\u0629"),
     // fa: flag \uD83C\uDDEE\uD83C\uDDF7 (IR), self-name \u0641\u0627\u0631\u0633\u06CC (Farsi).
-    // The app's only right-to-left language; its text is Persian but the
-    // layout stays left-to-right - see LocaleWrap.forceLtr.
+    // Right-to-left; the layout mirrors for it.
     LanguageOption("fa", "\uD83C\uDDEE\uD83C\uDDF7", "\u0641\u0627\u0631\u0633\u06CC"),
 )
 

@@ -111,8 +111,8 @@ import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DataUsage
 import androidx.compose.material.icons.filled.Description
@@ -1202,7 +1202,7 @@ internal fun FloatingToolStatusBar(
                     horizontalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     Icon(
-                        Icons.Default.ChevronLeft,
+                        Icons.AutoMirrored.Default.KeyboardArrowLeft,
                         contentDescription = "Previous",
                         tint = if (currentIndex > 0) MaterialTheme.colorScheme.onSurface
                                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
@@ -1245,7 +1245,7 @@ internal fun FloatingToolStatusBar(
                         },
                     )
                     Icon(
-                        Icons.Default.ChevronRight,
+                        Icons.AutoMirrored.Default.KeyboardArrowRight,
                         contentDescription = "Next",
                         tint = if (currentIndex < toolBlocks.lastIndex) MaterialTheme.colorScheme.onSurface
                                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),

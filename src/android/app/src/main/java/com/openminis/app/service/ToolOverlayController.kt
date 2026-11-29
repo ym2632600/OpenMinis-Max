@@ -490,10 +490,9 @@ class ToolOverlayController(private val context: Context) {
         val density = context.resources.displayMetrics.density
         val container = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
-            // [T-fa-locale] This window lives outside any Activity, so
-            // LocaleWrap.forceLtr does not reach it; keep it unmirrored in
-            // right-to-left languages (Persian) like the rest of the app.
-            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            // This window lives outside any Activity, so mirror it
+            // explicitly in right-to-left languages like the rest of the app.
+            layoutDirection = View.LAYOUT_DIRECTION_LOCALE
             // Right padding is larger than the symmetric 6dp baseline so
             // the trailing X close button clears the pill's rounded corner.
             // With CAPSULE_HEIGHT_DP=46 the corner radius is 23dp; a 6dp
