@@ -159,6 +159,8 @@ class ChatRepository(private val database: AppDatabase) {
 
     /** Rows + messages of exactly one session — NO cascade. Funnel primitive. */
     suspend fun deleteSessionOnly(id: String) {
+        // [A10] Same orphan-index cleanup as deleteMessagesAfter.
+        dropFtsRows("DELETE FROM messages_fts WHERE session_id = ?", arrayOf(id))
         dao.deleteMessages(id)
         dao.deleteSession(id)
     }
@@ -460,8 +462,17 @@ class ChatRepository(private val database: AppDatabase) {
         return result
     }
 
-    suspend fun deleteMessagesAfter(sessionId: String, keepCount: Int) =
+    suspend fun deleteMessagesAfter(sessionId: String, keepCount: Int) {
+        // [A10] Drop the doomed rows from the FTS index FIRST: an orphan row
+        // is invisible to search (the JOIN misses), but a reused rowid would
+        // reattach its stale content to the next inserted message.
+        dropFtsRows(
+            "DELETE FROM messages_fts WHERE docid IN " +
+                "(SELECT rowid FROM messages WHERE session_id = ? AND sort_order >= ?)",
+            arrayOf(sessionId, keepCount),
+        )
         dao.deleteMessagesAfter(sessionId, keepCount)
+    }
 
     /**
      * Rewrite a single message row's parts_json in place. Used by
@@ -1022,6 +1033,17 @@ class ChatRepository(private val database: AppDatabase) {
         } catch (e: android.database.SQLException) {
             ftsAvailable = false
             android.util.Log.w("ChatRepository", "[Search] FTS index write failed (${e.message}) — LIKE search stays")
+        }
+    }
+
+    /** Drop FTS index rows by raw SQL; a failure degrades to LIKE search like any other FTS error. */
+    private fun dropFtsRows(sql: String, args: Array<out Any?>) {
+        if (!ftsAvailable) return
+        try {
+            ftsDb.execSQL(sql, args)
+        } catch (e: android.database.SQLException) {
+            ftsAvailable = false
+            android.util.Log.w("ChatRepository", "[Search] FTS row cleanup failed (${e.message}) — LIKE search stays")
         }
     }
 

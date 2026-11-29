@@ -504,7 +504,7 @@
         </activity>
         <!-- B8: headless camera-capture bridge (see CameraCaptureActivity). -->
         <activity
-            android:name=".offload.CameraCaptureActivity"
+            android:name=".sandbox.offload.CameraCaptureActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 

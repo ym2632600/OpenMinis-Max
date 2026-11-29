@@ -72,11 +72,18 @@ object ExpenseParser {
         val normalized = normalizeDigits(raw)
         val lower = normalized.lowercase(Locale.US)
 
-        // Direction first: no direction keyword, no record.
+        // Direction first: no direction keyword, no record. When both kinds
+        // appear, the LONGEST matching phrase decides: a specific credit
+        // phrase ("تم شحن رصيدك بمبلغ") must beat the generic debit keyword it
+        // contains ("تم شحن"), or a balance top-up logs as an expense.
+        val debitMatch = DEBIT_KEYWORDS.filter { it in lower }.maxByOrNull { it.length }
+        val creditMatch = CREDIT_KEYWORDS.filter { it in lower }.maxByOrNull { it.length }
         val direction = when {
-            DEBIT_KEYWORDS.any { it in lower } -> Direction.DEBIT
-            CREDIT_KEYWORDS.any { it in lower } -> Direction.CREDIT
-            else -> return null
+            creditMatch == null && debitMatch == null -> return null
+            creditMatch == null -> Direction.DEBIT
+            debitMatch == null -> Direction.CREDIT
+            creditMatch.length >= debitMatch.length -> Direction.CREDIT
+            else -> Direction.DEBIT
         }
 
         // Amount near a currency token: "EGP 1,234.56", "1,234.56 جنيه", "$50".
