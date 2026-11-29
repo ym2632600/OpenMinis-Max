@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -3797,20 +3798,19 @@ private fun SetupStepCard(
             )
             Text(
                 text = subtitle,
-                // [T-setup-card-subtitle-clip] With the stock bodySmall style
-                // (lineHeight span + includeFontPadding=false, M3 defaults),
-                // this single line measured a 12px box on the CI emulator -
-                // short of its own descent - and the p/g tails were sliced at
-                // the baseline (uiautomator bounds [92,550][166,562] vs the
-                // 16.sp token). Dropping the lineHeight span and using legacy
-                // font padding keeps the full ascent..bottom box, so
-                // descenders always paint; the visual line box is the same.
-                style = MaterialTheme.typography.bodySmall.copy(
-                    lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified,
-                    platformStyle = androidx.compose.ui.text.PlatformTextStyle(
-                        includeFontPadding = true,
-                    ),
-                ),
+                // [T-setup-card-subtitle-clip] On the CI emulator this single
+                // line measured a 12px paragraph - short of its own descent -
+                // under a wrapped two-line title, and text drawing clips at
+                // the layout bottom, so the p/g tails were sliced (ui-dump
+                // bounds [92,550][166,562]; the style token is 16.sp). Style
+                // overrides did not move it (same style object measures 16-17px
+                // on sibling cards), so give the layout real vertical room and
+                // center the paragraph inside it: whatever box the paragraph
+                // picks, the tails stay inside the clipped bounds.
+                modifier = Modifier
+                    .heightIn(min = 20.dp)
+                    .wrapContentHeight(Alignment.CenterVertically),
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
