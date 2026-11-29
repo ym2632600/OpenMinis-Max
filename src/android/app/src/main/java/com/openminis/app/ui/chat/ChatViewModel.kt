@@ -9752,9 +9752,24 @@ class ChatViewModel(
                 _pastedTexts.value = _pastedTexts.value.filterNot { it.id in pasted.consumedIds }
             }
 
-            // Save user message — text + persisted mediaRef parts so images survive
-            // a session reload (T128). Non-image attachments still only contribute
-            // their name (rendered as a file tile) and are not persisted.
+            // [T-android-empty-after-budget] Every image can be dropped by the
+            // byte budget (oversize 4K screenshots etc.): the parallel lists are
+            // then all empty, and without this guard a textless message went
+            // out as a completely empty bubble + empty model turn. The beta
+            // fixed the same bug. The drop Snackbar (imageBudgetEvent) already
+            // tells the user why nothing was sent.
+            if (trimmed.isBlank() &&
+                prepared.imageParts.isEmpty() &&
+                prepared.attachmentNames.isEmpty() &&
+                (pasted == null || pasted.partsJson.isEmpty())
+            ) {
+                AppLogger.warning(TAG, "send aborted: no text and every attachment was dropped by the budget")
+                return@launch
+            }
+
+            // Save user message — text + persisted mediaRef parts so images
+            // survive a session reload (T128). Non-image attachments also
+            // persist a mediaRef (T150) so a file-only message survives.
             val userPartsJson = buildUserPartsJson(
                 trimmed,
                 prepared.mediaRefPartsJson,
@@ -19481,6 +19496,33 @@ internal object ChatAttachmentIngest {
      * MIME of its bytes. Null when MediaStore could not persist it (the caller
      * skips the attachment, as before).
      */
+    /**
+     * [T-android-edit-resend-file-dup] When the composer attachment is already
+     * a file under MediaStore (edit-and-resend restages the persisted
+     * file:// URIs), return its MediaRef instead of letting the send path
+     * write a second copy. The MediaStore filename embeds the ref id
+     * (<id>.<ext>), so the ref is rebuilt from the path. Null for anything
+     * not already persisted (content:// picks, camera output, other dirs).
+     */
+    fun existingMediaRef(
+        uri: Uri,
+        mediaStore: com.openminis.app.data.storage.MediaStore,
+        mimeType: String,
+    ): com.openminis.app.data.model.MediaRef? {
+        if (uri.scheme != "file") return null
+        val path = uri.path ?: return null
+        val file = java.io.File(path)
+        val canon = runCatching { file.canonicalPath }.getOrNull() ?: return null
+        val base = runCatching { mediaStore.mediaBaseDir.canonicalPath }.getOrNull() ?: return null
+        if (!canon.startsWith("$base/") || !file.exists()) return null
+        return com.openminis.app.data.model.MediaRef(
+            id = file.nameWithoutExtension,
+            relativePath = canon.substring(base.length + 1),
+            mimeType = mimeType,
+            originalFileName = null,
+        )
+    }
+
     fun ingestImage(
         rawBytes: ByteArray,
         mimeType: String,
@@ -19488,8 +19530,9 @@ internal object ChatAttachmentIngest {
         sessionId: String,
         mediaStore: com.openminis.app.data.storage.MediaStore,
         uploadsHostDir: java.io.File,
+        existingRef: com.openminis.app.data.model.MediaRef? = null,
     ): IngestedImage? {
-                val ref = try {
+                val ref = existingRef ?: try {
                     mediaStore.saveMedia(
                         data = rawBytes,
                         mimeType = mimeType,
@@ -19521,9 +19564,15 @@ internal object ChatAttachmentIngest {
                 // attached to the part — request-level image budgeting
                 // uses it to emit a re-fetchable text placeholder when
                 // the cumulative payload would exceed the per-request cap.
-                val safeName = uniqueUploadFileName(uploadsHostDir, fileName)
+                // Edit-and-resend in the same session: the original uploads
+                // copy is still on disk under the same name - reuse it
+                // instead of writing a _1 duplicate.
+                val directName = fileName.substringAfterLast('/').ifEmpty { null }
+                val reusedUpload = existingRef != null && directName != null &&
+                    java.io.File(uploadsHostDir, directName).exists()
+                val safeName = if (reusedUpload) directName!! else uniqueUploadFileName(uploadsHostDir, fileName)
                 val dest = java.io.File(uploadsHostDir, safeName)
-                val uploadOk = try { dest.writeBytes(rawBytes); true } catch (e: Exception) {
+                val uploadOk = if (reusedUpload) true else try { dest.writeBytes(rawBytes); true } catch (e: Exception) {
                     Log.w(TAG, "uploads write failed for ${fileName}: ${e.message}")
                     false
                 }
@@ -19654,6 +19703,7 @@ internal object ChatAttachmentIngest {
                 } ?: continue
                 val ingested = ChatAttachmentIngest.ingestImage(
                     rawBytes, attachment.mimeType, attachment.fileName, sessionId, mediaStore, uploadsHostDir,
+                    existingRef = ChatAttachmentIngest.existingMediaRef(attachment.uri, mediaStore, attachment.mimeType),
                 ) ?: continue
                 val linuxPath = ingested.linuxPath
                 if (linuxPath != null) {
@@ -19686,6 +19736,22 @@ internal object ChatAttachmentIngest {
             // file to MediaStore.saveMediaStreamed so a second
             // streaming pass produces the durable mediaRef.
             nonImageNames.add(attachment.fileName)
+            // [T-android-edit-resend-file-dup] Edit-and-resend restages the
+            // persisted file:// URIs; without this branch every resend wrote
+            // a fresh copy into MediaStore and the uploads dir.
+            val existingRef = ChatAttachmentIngest.existingMediaRef(attachment.uri, mediaStore, attachment.mimeType)
+            if (existingRef != null) {
+                val directName = attachment.fileName.substringAfterLast('/').ifEmpty { null }
+                val direct = directName?.let { java.io.File(uploadsHostDir, it) }
+                val linuxPath = if (direct != null && direct.exists())
+                    "/var/minis/attachments/uploads/$directName" else null
+                nonImageMediaRefPartsJson.add(ChatPartsJson.buildMediaRefPartJson(existingRef))
+                nonImageUris.add(fileUri(java.io.File(mediaStore.mediaBaseDir, existingRef.relativePath)))
+                if (linuxPath != null && direct != null) {
+                    metas.add(UploadMeta(linuxPath = linuxPath, size = direct.length(), modifiedIso = nowStr))
+                }
+                continue
+            }
             val safeName = uniqueUploadFileName(uploadsHostDir, attachment.fileName)
             val dest = java.io.File(uploadsHostDir, safeName)
             val uploadOk = try {
