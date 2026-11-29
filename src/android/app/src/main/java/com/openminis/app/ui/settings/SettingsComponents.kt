@@ -59,8 +59,8 @@ import com.openminis.app.i18n.uppercaseForDisplay
 import com.openminis.app.ui.theme.LocalHazeState
 import com.openminis.app.ui.theme.glassBackdrop
 import com.openminis.app.ui.theme.glassBar
+import com.openminis.app.ui.theme.glassBarStyle
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import dev.chrisbanes.haze.materials.HazeMaterials
 
 /**
  * Shared primitives for settings pages. Grouped-card layout (iOS inset-grouped style).
@@ -123,7 +123,7 @@ fun SettingsScaffold(
         // blur (glassBar) samples - the frosted read the flat translucent
         // layout could never give. Reached only while glass is on; the
         // Scaffold path below stays the default-theme layout, untouched.
-        val barStyle = HazeMaterials.thin(containerColor = MaterialTheme.colorScheme.background)
+        val barStyle = glassBarStyle(containerColor = MaterialTheme.colorScheme.background)
         var topBarHeight by remember { mutableIntStateOf(0) }
         var bottomBarHeight by remember { mutableIntStateOf(0) }
         val density = LocalDensity.current

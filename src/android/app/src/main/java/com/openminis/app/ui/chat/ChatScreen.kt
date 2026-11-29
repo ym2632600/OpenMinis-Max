@@ -308,9 +308,9 @@ import com.openminis.app.ui.browser.BrowserSheet
 import com.openminis.app.ui.theme.ChatColors
 import com.openminis.app.ui.theme.LocalHazeState
 import com.openminis.app.ui.theme.glassBackdrop
+import com.openminis.app.ui.theme.glassBarStyle
 import com.openminis.app.ui.theme.glassBar
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import dev.chrisbanes.haze.materials.HazeMaterials
 import com.openminis.app.ui.components.MinisTextButton
 import com.openminis.app.ui.components.safeLaunchPicker
 
@@ -2983,7 +2983,7 @@ fun ChatScreen(
     // the Scaffold docking it above the content. With glass off it is passed
     // to the Scaffold's topBar slot exactly as before.
     val glassHaze = LocalHazeState.current
-    val chatGlassBarStyle = HazeMaterials.thin(containerColor = ChatColors.background)
+    val chatGlassBarStyle = glassBarStyle(containerColor = ChatColors.background)
     var chatGlassBarHeight by remember { mutableIntStateOf(0) }
     val chatGlassDensity = LocalDensity.current
     val chatTopBar: @Composable () -> Unit = {

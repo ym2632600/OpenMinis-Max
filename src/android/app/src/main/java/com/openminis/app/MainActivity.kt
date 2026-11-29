@@ -521,10 +521,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             val prefs = remember { getAppearancePrefs(this) }
             var themeMode by remember { mutableIntStateOf(prefs.getInt(KEY_THEME_MODE, 0)) }
-            var glassEffect by remember {
-                mutableStateOf(
-                    prefs.getBoolean(com.openminis.app.ui.settings.KEY_GLASS_EFFECT, false)
-                )
+            var glassLevel by remember {
+                mutableStateOf(com.openminis.app.ui.settings.readGlassLevel(prefs))
             }
             var appBaseLevel by remember { mutableIntStateOf(prefs.getInt(KEY_FONT_APP_BASE, 0)) }
 
@@ -532,8 +530,8 @@ class MainActivity : ComponentActivity() {
                 val listener = SharedPreferences.OnSharedPreferenceChangeListener { sp, key ->
                     when (key) {
                         KEY_THEME_MODE -> themeMode = sp.getInt(KEY_THEME_MODE, 0)
-                        com.openminis.app.ui.settings.KEY_GLASS_EFFECT -> glassEffect =
-                            sp.getBoolean(com.openminis.app.ui.settings.KEY_GLASS_EFFECT, false)
+                        com.openminis.app.ui.settings.KEY_GLASS_LEVEL -> glassLevel =
+                            com.openminis.app.ui.settings.readGlassLevel(sp)
                         KEY_FONT_APP_BASE -> appBaseLevel = sp.getInt(KEY_FONT_APP_BASE, 0)
                         KEY_KEEP_SCREEN_AWAKE -> applyKeepScreenAwakeFlag(
                             SessionActivityTracker.activeSessions.value.isNotEmpty()
@@ -571,7 +569,7 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
             }
 
-            MinisTheme(darkTheme = darkTheme, fontScale = fontScale, glassEffect = glassEffect) {
+            MinisTheme(darkTheme = darkTheme, fontScale = fontScale, glassLevel = glassLevel) {
                 val navController = rememberNavController().also { this.navController = it }
 
                 // T166: drive `SessionActivityTracker.setPresent` /

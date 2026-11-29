@@ -162,9 +162,20 @@ private val MinisShapes = Shapes(
  * gradient painted on the window shows through, giving the frosted-glass
  * read. Text/outline colors are untouched, keeping contrast identical.
  */
-private fun glassify(base: androidx.compose.material3.ColorScheme, dark: Boolean): androidx.compose.material3.ColorScheme {
-    val surfaceAlpha = if (dark) 0.45f else 0.55f
-    val bgAlpha = if (dark) 0.30f else 0.35f
+private fun glassify(base: androidx.compose.material3.ColorScheme, dark: Boolean, level: GlassLevel): androidx.compose.material3.ColorScheme {
+    // Standard keeps the translucency the single glass toggle always had;
+    // Subtle stays closer to opaque, Strong lets more backdrop through and
+    // leans on the heavier bar blur for readability.
+    val surfaceAlpha = when (level) {
+        GlassLevel.SUBTLE -> if (dark) 0.60f else 0.70f
+        GlassLevel.STRONG -> if (dark) 0.32f else 0.42f
+        else -> if (dark) 0.45f else 0.55f
+    }
+    val bgAlpha = when (level) {
+        GlassLevel.SUBTLE -> if (dark) 0.45f else 0.50f
+        GlassLevel.STRONG -> if (dark) 0.20f else 0.26f
+        else -> if (dark) 0.30f else 0.35f
+    }
     return base.copy(
         background = base.background.copy(alpha = bgAlpha),
         surface = base.surface.copy(alpha = bgAlpha),
@@ -183,11 +194,12 @@ private fun glassify(base: androidx.compose.material3.ColorScheme, dark: Boolean
 fun MinisTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     fontScale: Float = 1f,
-    glassEffect: Boolean = false,
+    glassLevel: GlassLevel = GlassLevel.OFF,
     content: @Composable () -> Unit,
 ) {
+    val glassEffect = glassLevel != GlassLevel.OFF
     val baseScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-    val colorScheme = if (glassEffect) glassify(baseScheme, darkTheme) else baseScheme
+    val colorScheme = if (glassEffect) glassify(baseScheme, darkTheme, glassLevel) else baseScheme
 
     // C16: the gradient the translucent surfaces float over. Restored to
     // the default (null) when glass is off.
@@ -221,6 +233,7 @@ fun MinisTheme(
     ) {
         CompositionLocalProvider(
             LocalHazeState provides (if (glassEffect) hazeState else null),
+            LocalGlassLevel provides glassLevel,
             LocalChatPalette provides chatPalette,
             content = content,
         )

@@ -2986,6 +2986,10 @@
     <string name="appearance_section_glass">Glass effect</string>
     <string name="appearance_glass_title">Glassmorphism theme</string>
     <string name="appearance_glass_footer">Surfaces turn translucent over a soft gradient for a frosted-glass look. Works with light, dark or system mode.</string>
+    <string name="appearance_glass_off">Off</string>
+    <string name="appearance_glass_subtle">Subtle</string>
+    <string name="appearance_glass_standard">Standard</string>
+    <string name="appearance_glass_strong">Strong</string>
     <!-- Telegram bot bridge -->
     <string name="telegram_settings_title">Telegram bot</string>
     <string name="telegram_settings_subtitle">Control Minis from a Telegram chat</string>

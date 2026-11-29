@@ -190,9 +190,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import com.openminis.app.ui.theme.ChatColors
 import com.openminis.app.ui.theme.LocalHazeState
 import com.openminis.app.ui.theme.glassBackdrop
+import com.openminis.app.ui.theme.glassBarStyle
 import com.openminis.app.ui.theme.glassBar
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import dev.chrisbanes.haze.materials.HazeMaterials
 import com.openminis.app.ui.theme.minisFabColor
 import com.openminis.app.data.repository.ChatRepository
 import com.openminis.app.data.repository.ProviderRepository
@@ -984,7 +984,7 @@ fun SessionListScreen(
     // the session list (blurred via glassBar) instead of the Scaffold docking
     // it. With glass off it is passed to the Scaffold's topBar slot unchanged.
     val glassHaze = LocalHazeState.current
-    val sessionsGlassBarStyle = HazeMaterials.thin(containerColor = MaterialTheme.colorScheme.background)
+    val sessionsGlassBarStyle = glassBarStyle(containerColor = MaterialTheme.colorScheme.background)
     var sessionsGlassBarHeight by remember { mutableIntStateOf(0) }
     val sessionsGlassDensity = LocalDensity.current
     val sessionsTopBar: @Composable () -> Unit = {

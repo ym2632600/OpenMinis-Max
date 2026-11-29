@@ -2714,6 +2714,10 @@
     <string name="appearance_section_glass">تأثير الزجاج</string>
     <string name="appearance_glass_title">الثيم الزجاجي</string>
     <string name="appearance_glass_footer">ينطبق على شاشة المحادثة والشاشة الرئيسية. اختر \\"إيقاف\\" للمظهر البسيط وأقل استخدام لـ GPU. بعض إعدادات النظام لا يمكن للتطبيقات قراءتها.</string>
+    <string name="appearance_glass_off">إيقاف</string>
+    <string name="appearance_glass_subtle">خفيف</string>
+    <string name="appearance_glass_standard">قياسي</string>
+    <string name="appearance_glass_strong">قوي</string>
     <string name="telegram_settings_title">بوت تليجرام</string>
     <string name="telegram_settings_subtitle">تحكم في Minis من دردشة تليجرام</string>
     <string name="telegram_settings_note">أنشئ بوت من @BotFather والصق التوكن تحت، وضيف رقم الـ ID بتاعك في تليجرام - البوت هيرد على الـ ID ده بس. تعرف رقمك بسهولة: ابعت /start للبوت وهيقولهولك، أو اسأل @userinfobot.</string>

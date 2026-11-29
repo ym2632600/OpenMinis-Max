@@ -1,10 +1,16 @@
 package com.openminis.app.ui.theme
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 
@@ -13,17 +19,34 @@ import dev.chrisbanes.haze.hazeSource
  * the standard backdrop-blur library for Compose).
  *
  * [MinisTheme] provides a shared [HazeState] only while Settings > Appearance
- * > Glass is on; everywhere else this local is null and both modifiers below
- * are exact no-ops, so the default theme's layout and drawing are untouched.
+ * > Glass is not Off; everywhere else this local is null and both modifiers
+ * below are exact no-ops, so the default theme's layout and drawing are
+ * untouched.
  *
- * The old C16 approach only made surfaces translucent over a static window
- * gradient - pretty, but bars sat flat on the gradient with no depth, and any
- * busy content behind them hurt readability. With Haze the bars float over
- * the scrolling content and blur it for real on API 31+; older devices draw
- * the style's translucent tint instead, which reads the same way minus the
- * blur.
+ * With Haze the bars float over the scrolling content and blur it for real
+ * on API 31+; older devices draw the style's translucent tint instead, which
+ * reads the same way minus the blur.
  */
 val LocalHazeState = compositionLocalOf<HazeState?> { null }
+
+/**
+ * Glass intensity, mirroring the upstream beta's four levels (Off / Subtle /
+ * Standard / Strong). Stored as [code] in SharedPreferences.
+ */
+enum class GlassLevel(val code: String) {
+    OFF("off"),
+    SUBTLE("subtle"),
+    STANDARD("standard"),
+    STRONG("strong");
+
+    companion object {
+        fun fromCode(code: String?): GlassLevel =
+            entries.firstOrNull { it.code == code } ?: OFF
+    }
+}
+
+/** The active glass level; [GlassLevel.OFF] outside a glass [MinisTheme]. */
+val LocalGlassLevel = compositionLocalOf { GlassLevel.OFF }
 
 /** Captures this subtree as the backdrop that [glassBar] bars sample. */
 fun Modifier.glassBackdrop(): Modifier = composed {
@@ -35,4 +58,27 @@ fun Modifier.glassBackdrop(): Modifier = composed {
 fun Modifier.glassBar(style: HazeStyle): Modifier = composed {
     val s = LocalHazeState.current
     if (s != null) hazeEffect(state = s, style = style) else this
+}
+
+/**
+ * The bar style for the active [LocalGlassLevel]: per-level blur radius and
+ * tint alpha over [containerColor]. Standard reproduces the look the single
+ * glass toggle always had (HazeMaterials.thin: 24dp blur, 0.60/0.65 tint);
+ * Subtle halves the blur and lifts the tint; Strong pushes the blur past the
+ * beta's largest radius (30dp) with a heavier tint so text stays readable.
+ */
+@Composable
+@ReadOnlyComposable
+fun glassBarStyle(containerColor: Color): HazeStyle {
+    val light = containerColor.luminance() >= 0.5f
+    val (radius, alpha) = when (LocalGlassLevel.current) {
+        GlassLevel.SUBTLE -> 12.dp to if (light) 0.50f else 0.60f
+        GlassLevel.STRONG -> 32.dp to if (light) 0.72f else 0.78f
+        else -> 24.dp to if (light) 0.60f else 0.65f
+    }
+    return HazeStyle(
+        blurRadius = radius,
+        backgroundColor = containerColor,
+        tint = HazeTint(containerColor.copy(alpha = alpha)),
+    )
 }
