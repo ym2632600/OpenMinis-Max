@@ -17106,10 +17106,16 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
      * NOT inlined into the LLM payload (parity with iOS processAttachments,
      * AIChatViewModel.swift L1552-1645).
      */
-    private fun prepareUserAttachments(
+    private suspend fun prepareUserAttachments(
         attachments: List<InputAttachment>,
         sessionId: String,
     ): PreparedAttachments =
+        // [T-android-attach-off-main] Bitmap decodes, downscales and
+        // stream-copies of large attachments (a 4K video is hundreds of MB)
+        // ran on the Main dispatcher and froze the UI on send/preview - the
+        // upstream beta fixed the same freeze. All callbacks are thread-safe
+        // (StateFlow.tryEmit, AppLogger, Uri.fromFile, ContentResolver).
+        kotlinx.coroutines.withContext(Dispatchers.IO) {
         ChatAttachmentIngest.prepare(
             attachments = attachments,
             sessionId = sessionId,
@@ -17126,6 +17132,7 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
             },
             fileUri = Uri::fromFile,
         )
+        }
 
     /**
      * Compute a unique-on-disk filename inside [dir] for [original]. Strips
@@ -17160,7 +17167,10 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
      * Returns null when [text] contains no live marker, letting every caller
      * keep its existing straight-line path untouched.
      */
-    private fun buildPastedParts(text: String, sessionId: String): PastedParts? =
+    private suspend fun buildPastedParts(text: String, sessionId: String): PastedParts? =
+        kotlinx.coroutines.withContext(Dispatchers.IO) { buildPastedPartsBlocking(text, sessionId) }
+
+    private fun buildPastedPartsBlocking(text: String, sessionId: String): PastedParts? =
         ChatAttachmentIngest.pastedParts(text, { _pastedTexts.value }, sessionId, mediaStore, Uri::fromFile)
 
     private fun buildUserPartsJson(

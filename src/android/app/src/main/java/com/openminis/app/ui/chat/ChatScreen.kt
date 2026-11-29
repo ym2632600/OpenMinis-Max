@@ -4069,6 +4069,17 @@ fun ChatScreen(
                 // row keys never change under a reader (see
                 // LiveMessageTracker). Outlives the messages-keyed effect.
                 val liveMessageTracker = remember(sessionId) { LiveMessageTracker() }
+                // [T-android-send-append-freeze] Frozen-row cache that survives
+                // the messages-keyed effect restarts below. Before, tapping
+                // Send appended one message, the effect restarted, and the
+                // whole chat re-flattened (thousands of rows, full markdown
+                // re-split) - the long-chat Send freeze the upstream beta
+                // also fixed. Rows for a message only ever depend on EARLIER
+                // messages (buildFlatChatItems lookbacks), so a prefix whose
+                // message instances are unchanged (identity compare; StateFlow
+                // lists are copied on write) keeps its rows forever, and an
+                // append builds only the new tail.
+                val frozenCache = remember(sessionId) { FrozenChatRowsCache() }
                 // T-streaming-side-channel: messages-level changes (new
                 // message, retry, etc.) AND streamingById deltas both feed
                 // buildFlatChatItems, but we subscribe to streamingById
@@ -4104,9 +4115,6 @@ fun ChatScreen(
                     //
                     // Throttle (unchanged): conflate() + sample(80) keeps UI
                     // publication at ~12fps regardless of token rate.
-                    var frozenRows: List<FlatChatItem> = emptyList()
-                    var frozenKeys: Set<String> = emptySet()
-                    var frozenSplitIdx = -1
                     var streamWasActive = false
                     // [T-android-stream-pipeline-incremental] Flush the perf
                     // turn when this effect is CANCELLED mid-turn: the
@@ -4143,8 +4151,33 @@ fun ChatScreen(
                                 val i = msgs.indexOfFirst { stream.containsKey(it.id) }
                                 if (i < 0) msgs.size else i
                             }
-                            val frozenReused = splitIdx == frozenSplitIdx
-                            if (!frozenReused) {
+                            // [T-android-send-append-freeze] The frozen prefix
+                            // is valid only while its message INSTANCES are
+                            // unchanged: an edit, compaction or deletion swaps
+                            // the instance and forces a full rebuild, exactly
+                            // as before. Pure appends (Send, a new background
+                            // message) keep every frozen row by reference.
+                            val prefixIntact = frozenCache.splitIdx >= 0 &&
+                                msgs.size >= frozenCache.splitIdx &&
+                                (0 until frozenCache.splitIdx).all { msgs[it] === frozenCache.msgs[it] }
+                            val frozenReused = prefixIntact && splitIdx == frozenCache.splitIdx
+                            val appendOnly = !frozenReused && prefixIntact && stream.isEmpty()
+                            if (appendOnly) {
+                                // Build only the appended tail; the frozen
+                                // prefix rows are reused by instance.
+                                val suffix = withContext(Dispatchers.Default) {
+                                    buildFlatChatItems(
+                                        msgs, null,
+                                        fromIndex = frozenCache.splitIdx,
+                                        seedKeys = frozenCache.keys,
+                                        liveMessageIds = liveIds,
+                                    )
+                                }
+                                frozenCache.rows = frozenCache.rows + suffix
+                                frozenCache.keys = HashSet(frozenCache.keys).apply { suffix.forEach { add(it.key) } }
+                                frozenCache.splitIdx = msgs.size
+                                frozenCache.msgs = msgs
+                            } else if (!frozenReused) {
                                 val tBuildStart = System.nanoTime()
                                 val wasEmptyPre = flatItems.isEmpty()
                                 // [T-android-perf-logging] Mark the start of a
@@ -4173,9 +4206,10 @@ fun ChatScreen(
                                     buildFlatChatItems(msgs.take(splitIdx), sessionId, liveMessageIds = liveIds)
                                 }
                                 val buildMs = (System.nanoTime() - tBuildStart) / 1_000_000
-                                frozenRows = rows
-                                frozenKeys = rows.mapTo(HashSet()) { it.key }
-                                frozenSplitIdx = splitIdx
+                                frozenCache.rows = rows
+                                frozenCache.keys = rows.mapTo(HashSet()) { it.key }
+                                frozenCache.splitIdx = splitIdx
+                                frozenCache.msgs = msgs
                                 // [T-android-coldload-offmain-parse] Parallel
                                 // viewport prewarm: block-parse + inline-warm
                                 // the newest (viewport-candidate) markdown
@@ -4246,10 +4280,10 @@ fun ChatScreen(
                             } else {
                                 withContext(Dispatchers.Default) {
                                     val merged = mergeStreamingOverlay(msgs, stream)
-                                    buildFlatChatItems(merged, null, fromIndex = splitIdx, seedKeys = frozenKeys, liveMessageIds = liveIds)
+                                    buildFlatChatItems(merged, null, fromIndex = splitIdx, seedKeys = frozenCache.keys, liveMessageIds = liveIds)
                                 }
                             }
-                            val builtRows = if (liveRows.isEmpty()) frozenRows else frozenRows + liveRows
+                            val builtRows = if (liveRows.isEmpty()) frozenCache.rows else frozenCache.rows + liveRows
                             // [T-in-chat-search] The rows BEFORE folding, so a
                             // match inside a folded run is found too.
                             chatSearch.onRows(builtRows)
@@ -4306,14 +4340,14 @@ fun ChatScreen(
                             com.openminis.app.diagnostics.StreamJitterProbe.flatten(
                                 ms = (System.nanoTime() - tickStartNs) / 1_000_000,
                                 frozenReused = frozenReused,
-                                frozen = frozenRows.size,
+                                frozen = frozenCache.rows.size,
                                 live = liveRows.size,
                                 streamEmpty = stream.isEmpty(),
                             )
                             com.openminis.app.diagnostics.StreamPerfMonitor.tick(
                                 flattenNanos = System.nanoTime() - tickStartNs,
                                 frozenReused = frozenReused,
-                                frozenRows = frozenRows.size,
+                                frozenRows = frozenCache.rows.size,
                                 liveRows = liveRows.size,
                             )
                             if (stream.isEmpty() && streamWasActive) {
@@ -8812,3 +8846,18 @@ private fun SpeedTierNavBadge(tier: com.openminis.app.data.SpeedTier, textSize: 
  */
 internal fun hasMovableShareContent(inputText: String, attachmentCount: Int): Boolean =
     inputText.isNotBlank() || attachmentCount > 0
+
+/**
+ * [T-android-send-append-freeze] Cross-effect cache of the frozen flat-row
+ * prefix: the rows, their keys (dedupe seed), the message count they cover,
+ * and the message-list snapshot they were built from (for identity-based
+ * prefix validation). Mutated only from the single messages-keyed flatten
+ * effect, which is cancelled before its replacement starts, so no
+ * synchronization is needed.
+ */
+private class FrozenChatRowsCache {
+    var rows: List<FlatChatItem> = emptyList()
+    var keys: Set<String> = emptySet()
+    var splitIdx: Int = -1
+    var msgs: List<ChatMessage> = emptyList()
+}

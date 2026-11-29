@@ -121,7 +121,11 @@ object DeepLinkHandler {
                 else -> DeepLinkAction.Unknown
             }
             "settings" -> parseSettingsPath(uri)
-            "session" -> {
+            // Models often pluralise the host (minis://sessions/<id>); the
+            // upstream beta accepts both. Without the alias the URL fell
+            // through to sandbox-file resolution and opened as a missing
+            // file.
+            "session", "sessions" -> {
                 // minis://session/<sessionId>                → OpenSession
                 // minis://session/<sessionId>/<resource-path> → OpenHtmlPreview
                 val segments = path.removePrefix("/")
