@@ -144,6 +144,7 @@ object Routes {
     const val CODE_EDITOR = "code_editor"
     const val ENV_VARS = "env_vars"
     const val NETWORK = "network"
+    const val TELEGRAM = "telegram"
     // [FEAT-261021-04] The other pages of Settings > Network.
     const val NETWORK_TAILSCALE = "network_tailscale"
     const val NETWORK_PROXIES = "network_proxies"
@@ -674,6 +675,7 @@ fun AppNavigation(
                 onProxiesClick = { navController.safeNavigate(Routes.NETWORK_PROXIES) },
                 onContainerDnsClick = { navController.safeNavigate(Routes.CONTAINER_DNS) },
                 onSshHostsClick = { navController.safeNavigate(Routes.SSH_HOSTS) },
+                onTelegramClick = { navController.safeNavigate(Routes.TELEGRAM) },
                 onSkillsClick = { navController.safeNavigate(Routes.SKILLS) },
                 onTerminalClick = { navController.safeNavigate(Routes.terminal()) },
                 onMemoryClick = { navController.safeNavigate(Routes.MEMORY) },
@@ -1362,6 +1364,11 @@ fun AppNavigation(
             com.openminis.app.ui.settings.NetworkSettingsScreen(
                 onBack = { navController.safePopBackStack() },
                 page = com.openminis.app.ui.settings.NetworkPage.PROXIES,
+            )
+        }
+        composable(Routes.TELEGRAM) {
+            com.openminis.app.ui.settings.TelegramSettingsScreen(
+                onBack = { navController.safePopBackStack() },
             )
         }
         composable(Routes.CONTAINER_DNS) {

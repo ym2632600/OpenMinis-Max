@@ -535,6 +535,25 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- Telegram bot bridge: long-polls Bot API updates and relays the
+             owner's chat to a Minis session. mediaPlayback type, same escape
+             from the 6h dataSync budget as AgentForegroundService - this is
+             a long-lived listener and Android offers no fitting type. -->
+        <service
+            android:name=".telegram.TelegramBridgeService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <!-- Restarts the bridge after reboot / package replace. -->
+        <receiver
+            android:name=".telegram.TelegramBootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Alarm broadcast receiver (also handles BOOT_COMPLETED and
              MY_PACKAGE_REPLACED for re-scheduling). [T-android-alarm-reschedule-on-restart]
              AlarmManager drops pending alarms on reboot AND whenever the app is

@@ -2829,4 +2829,25 @@
     <string name="appearance_section_glass">التأثير الزجاجي</string>
     <string name="appearance_glass_title">الثيم الزجاجي</string>
     <string name="appearance_glass_footer">الأسطح تصبح شبه شفافة فوق تدرج لوني ناعم لمظهر الزجاج المصنفر. يعمل مع الوضع الفاتح أو الداكن أو التلقائي.</string>
+    <!-- Telegram bot bridge -->
+    <string name="telegram_settings_title">بوت تليجرام</string>
+    <string name="telegram_settings_subtitle">تحكم في Minis من دردشة تليجرام</string>
+    <string name="telegram_settings_note">أنشئ بوت من @BotFather والصق التوكن تحت، وضيف رقم الـ ID بتاعك في تليجرام - البوت هيرد على الـ ID ده بس. تعرف رقمك بسهولة: ابعت /start للبوت وهيقولهولك، أو اسأل @userinfobot.</string>
+    <string name="telegram_enable">تشغيل بوت تليجرام</string>
+    <string name="telegram_status_on">البوت شغال في الخلفية</string>
+    <string name="telegram_status_off">البوت متوقف</string>
+    <string name="telegram_token_label">توكن البوت (من @BotFather)</string>
+    <string name="telegram_user_id_label">رقم الـ ID بتاعك في تليجرام</string>
+    <string name="telegram_user_id_hint">أرقام بس - ابعت /start للبوت وهيقولك</string>
+    <string name="telegram_notif_channel">بوت تليجرام</string>
+    <string name="telegram_notif_title">بوت تليجرام</string>
+    <string name="telegram_notif_text">بيستنى رسايلك</string>
+    <string name="telegram_reply_welcome">تم الاتصال. ابعتلي رسالة وMinis هيرد عليها هنا. /new يبدأ دردشة جديدة. (الـ ID بتاعك: %1$d)</string>
+    <string name="telegram_reply_pairing">البوت لسه مش مربوط. افتح Minis &gt; الإعدادات &gt; بوت تليجرام واكتب الرقم ده: %1$d</string>
+    <string name="telegram_reply_new_chat">بدأت دردشة جديدة.</string>
+    <string name="telegram_reply_text_only">أقدر أتعامل مع الرسايل النصية والصوتية بس دلوقتي.</string>
+    <string name="telegram_reply_error">حصلت مشكلة وMinis بيفكر - جرب تاني.</string>
+    <string name="telegram_reply_no_provider">Minis مفيهوش نموذج متظبط دلوقتي - افتح التطبيق وظبط مزود الأول.</string>
+    <string name="telegram_reply_voice_unsupported">معلش، الرسايل الصوتية مش مدعومة على الموبايل ده (محتاج أندرويد 10 أو أحدث).</string>
+    <string name="telegram_reply_voice_failed">معلش، مقدرتش أفهم الرسالة الصوتية دي. جرب تاني، أو اكتبها؟</string>
 </resources>

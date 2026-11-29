@@ -2986,4 +2986,25 @@
     <string name="appearance_section_glass">Glass effect</string>
     <string name="appearance_glass_title">Glassmorphism theme</string>
     <string name="appearance_glass_footer">Surfaces turn translucent over a soft gradient for a frosted-glass look. Works with light, dark or system mode.</string>
+    <!-- Telegram bot bridge -->
+    <string name="telegram_settings_title">Telegram bot</string>
+    <string name="telegram_settings_subtitle">Control Minis from a Telegram chat</string>
+    <string name="telegram_settings_note">Create a bot with @BotFather, paste its token below, and add your numeric Telegram user id - the bridge answers that id only. Your id is easy to get: send /start to your bot and it tells you, or ask @userinfobot.</string>
+    <string name="telegram_enable">Enable Telegram bot</string>
+    <string name="telegram_status_on">Bridge is running in the background</string>
+    <string name="telegram_status_off">Bridge is off</string>
+    <string name="telegram_token_label">Bot token (from @BotFather)</string>
+    <string name="telegram_user_id_label">Your Telegram user id</string>
+    <string name="telegram_user_id_hint">Digits only - send /start to the bot and it will tell you</string>
+    <string name="telegram_notif_channel">Telegram bridge</string>
+    <string name="telegram_notif_title">Telegram bot</string>
+    <string name="telegram_notif_text">Listening for your messages</string>
+    <string name="telegram_reply_welcome">Connected. Send me a message and Minis answers it here. /new starts a fresh chat. (Your id: %1$d)</string>
+    <string name="telegram_reply_pairing">This bot is not paired yet. Open Minis &gt; Settings &gt; Telegram bot and enter this id: %1$d</string>
+    <string name="telegram_reply_new_chat">New chat started.</string>
+    <string name="telegram_reply_text_only">I can only handle text and voice notes for now.</string>
+    <string name="telegram_reply_error">Something went wrong while Minis was thinking - try again.</string>
+    <string name="telegram_reply_no_provider">Minis has no model configured right now - open the app and set up a provider first.</string>
+    <string name="telegram_reply_voice_unsupported">Sorry, voice notes are not supported on this phone (needs Android 10 or newer).</string>
+    <string name="telegram_reply_voice_failed">Sorry, I could not make out that voice note. Try again, or type it?</string>
 </resources>

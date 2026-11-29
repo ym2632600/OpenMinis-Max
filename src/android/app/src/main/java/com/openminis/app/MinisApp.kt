@@ -718,6 +718,10 @@ class MinisApp : Application(), ImageLoaderFactory {
         // DNS servers after Wi-Fi ↔ cellular swaps or VPN toggles.
         networkMonitor.start(this)
 
+        // Telegram bot bridge: start the long-poll loop when enabled. The
+        // service itself re-checks the store and stops when unconfigured.
+        com.openminis.app.telegram.TelegramBridgeService.sync(this)
+
         // [T-net-android-phase2] Settings > Network (Tailscale + proxies). Does
         // nothing - no Go call, no listener - unless the user turned it on;
         // on each return to the foreground, and every 30 s while in front, a

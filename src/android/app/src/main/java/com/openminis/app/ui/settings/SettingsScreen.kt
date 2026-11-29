@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.Router
+import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material.icons.outlined.VpnLock
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.BatteryFull
@@ -96,6 +97,8 @@ fun SettingsScreen(
     onProxiesClick: () -> Unit = {},
     onContainerDnsClick: () -> Unit = {},
     onSshHostsClick: () -> Unit = {},
+    /** Telegram bot bridge page, under SSH hosts in the Network section. */
+    onTelegramClick: () -> Unit = {},
     onSkillsClick: () -> Unit = {},
     onTerminalClick: () -> Unit = {},
     onMemoryClick: () -> Unit = {},
@@ -337,6 +340,13 @@ fun SettingsScreen(
                     title = stringResource(R.string.network_container_dns),
                     subtitle = null,
                     onClick = onContainerDnsClick,
+                )
+                SettingsItem(
+                    icon = Icons.Outlined.Send,
+                    iconColor = Color(0xFF229ED9),
+                    title = stringResource(R.string.telegram_settings_title),
+                    subtitle = stringResource(R.string.telegram_settings_subtitle),
+                    onClick = onTelegramClick,
                     showDivider = false,
                 )
             }
