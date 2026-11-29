@@ -146,8 +146,13 @@ class ScheduledPillModelTest {
     @Test
     fun `mounted under the app bar in the top bar slot, cancel-all is the Stop scope`() {
         val screen = ProductionSources.read("ui/chat/ChatScreen.kt")
-        assertTrue(screen.contains("topBar = { Column {"))
-        assertTrue(screen.contains("            ScheduledTaskPill(currentSessionId = { viewModel.currentSessionId })\n        } },"))
+        // C16 glass: the app bar + pill Column is hoisted into chatTopBar so
+        // glass mode can float it over the list; without glass the Scaffold's
+        // topBar slot renders the same Column. The pill still mounts directly
+        // under the app bar inside it.
+        assertTrue(screen.contains("val chatTopBar: @Composable () -> Unit = {\n        Column {"))
+        assertTrue(screen.contains("topBar = { if (glassHaze == null) chatTopBar() }"))
+        assertTrue(screen.contains("            ScheduledTaskPill(currentSessionId = { viewModel.currentSessionId })\n        }\n    }"))
         val pill = ProductionSources.read("ui/chat/ScheduledTaskPill.kt")
         assertTrue(pill.contains("manager.disableAllCreatedBy(sessionId, \"user cancelled all from the timer pill\")"))
         assertTrue("ticks only while resumed", pill.contains("lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED)"))
