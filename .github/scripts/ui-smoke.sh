@@ -63,6 +63,14 @@ PREFS
 adb push /tmp/appearance_prefs.xml "/data/data/$PKG/shared_prefs/appearance_prefs.xml" || true
 
 open_and_shot "" 05-home-glass.png
+# Diagnostics for the home setup-card subtitle clipping (1.21 investigation):
+# a settled re-shot rules out capture/animation artifacts, the uiautomator
+# dump gives the subtitle node's exact layout bounds, and font_scale rules
+# out a system-level scale surprise.
+sleep 8
+shot 05b-home-glass-settled.png
+adb shell settings get system font_scale > shots/05c-font-scale.txt || true
+adb exec-out uiautomator dump /dev/tty > shots/05d-ui-dump.xml 2>/dev/null || adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml shots/05d-ui-dump.xml || true
 open_and_shot "minis://action/new_chat" 06-chat-glass.png
 open_and_shot "minis://settings" 07-settings-glass.png
 
