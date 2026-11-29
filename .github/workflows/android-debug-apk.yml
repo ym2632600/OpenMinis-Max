@@ -12,6 +12,7 @@ on:
       - 'src/android/**'
       - 'deps/**'
       - 'scripts/prepare_android_sandbox.sh'
+      - '.github/scripts/ui-smoke.sh'
       - '.github/workflows/android-debug-apk.yml'
   workflow_dispatch:
 
