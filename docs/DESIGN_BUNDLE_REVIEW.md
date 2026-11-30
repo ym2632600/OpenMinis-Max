@@ -19,10 +19,11 @@ Improve the home/setup entry, Quick jump and their nearby settings consistency. 
 
 ## Checks so far
 
-- First implementation's debug APK and Quick Tests passed.
+- Debug APK and quick UI/search/accessibility test classes passed. The first full gate ran 6,378 tests and found one clock-dependent fixture in ProviderEditsTest: separate snapshots used the current time for creation, so equal settings could compare unequal across a millisecond boundary. The fixture now uses a fixed creation time; no assertion or production comparison was removed. Full rerun required.
 - Inspected real screenshots of home in English, Arabic, plain and glass themes.
 - Inspected real Arabic dark home and Quick jump with mirrored chevrons and close action.
 - Large Arabic text grows without clipping step text; restore is below the fold and reachable by scrolling. A scrolled decorative icon can leave the viewport, which is expected scrolling rather than clipped text.
+- Inspected actual Room-backed sample history, filtered chat results, no-results guidance and Clear recovery in dark Arabic UI. Samples are marked as emulator-only, not user conversations.
 - The first Arabic Quick jump screenshot was on the wrong screen. Corrected the navigation and verified the new shot, rather than treating file existence as success.
 - Chat rendering is intentionally unchanged. No real-device interaction, TalkBack session or frame-time measurement has been performed; screenshots cannot establish those.
 

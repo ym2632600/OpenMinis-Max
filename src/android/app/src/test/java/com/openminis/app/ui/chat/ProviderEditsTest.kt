@@ -16,6 +16,9 @@ class ProviderEditsTest {
         label = id,
         providerType = ProviderType.openAI,
         credentialType = ProviderCredential.apiKey,
+        // Independent snapshots of the same saved instance share creation time.
+        // Wall-clock defaults made equality depend on crossing a millisecond.
+        createdAt = 1_700_000_000_000L,
         useResponsesAPI = responses,
     )
 
