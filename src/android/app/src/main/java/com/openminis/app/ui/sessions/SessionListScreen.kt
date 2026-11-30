@@ -170,6 +170,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
@@ -3708,6 +3709,7 @@ private fun OnboardingLanding(
         Spacer(Modifier.height(20.dp))
         Text(
             text = stringResource(R.string.sessionlist_welcome_title),
+            modifier = Modifier.semantics { heading() },
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
         )
@@ -3777,7 +3779,7 @@ private fun OnboardingLanding(
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = onRestoreBackup)
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onRestoreBackup)
                     .heightIn(min = 48.dp)
                     .padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -3818,6 +3820,7 @@ private fun SetupStepCard(
                     else Color.Transparent,
                 shape = RoundedCornerShape(12.dp),
             )
+            .clip(RoundedCornerShape(12.dp))
             .clickable(enabled = isEnabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,

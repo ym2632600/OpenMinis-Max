@@ -20,6 +20,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.IconButton
@@ -148,7 +151,7 @@ internal fun QuickJumpSheet(
                     stringResource(R.string.quickjump_menu),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.common_close))
@@ -162,17 +165,31 @@ internal fun QuickJumpSheet(
                 singleLine = true,
                 placeholder = { Text(stringResource(R.string.quickjump_hint)) },
                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                trailingIcon = if (query.isNotEmpty()) {
+                    { IconButton(onClick = { query = "" }) {
+                        Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.common_clear))
+                    } }
+                } else null,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { results.firstOrNull()?.let(::open) }),
             )
             Spacer(Modifier.size(8.dp))
             if (results.isEmpty()) {
-                Text(
-                    stringResource(R.string.quickjump_no_results),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 24.dp).fillMaxWidth(),
-                )
+                Column(Modifier.fillMaxWidth().padding(vertical = 24.dp)) {
+                    Text(
+                        stringResource(R.string.quickjump_no_results),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        stringResource(R.string.quickjump_try_another),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    TextButton(onClick = { query = "" }) {
+                        Text(stringResource(R.string.common_clear))
+                    }
+                }
             } else {
                 LazyColumn(modifier = Modifier.weight(1f, fill = false).heightIn(max = 420.dp).padding(bottom = 16.dp)) {
                     val firstOfKind = results.filterIndexed { i, e -> i == 0 || results[i - 1].kind != e.kind }

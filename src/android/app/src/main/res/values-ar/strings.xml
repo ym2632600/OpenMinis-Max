@@ -2838,4 +2838,5 @@
     <string name="quickjump_actions">الإجراءات</string>
     <string name="quickjump_chats">المحادثات</string>
     <string name="quickjump_no_results">لا توجد نتائج</string>
+    <string name="quickjump_try_another">جرّب عنوان محادثة أو اسم إجراء آخر.</string>
 </resources>

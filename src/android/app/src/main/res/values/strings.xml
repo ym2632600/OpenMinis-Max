@@ -3020,4 +3020,5 @@
     <string name="quickjump_actions">Actions</string>
     <string name="quickjump_chats">Chats</string>
     <string name="quickjump_no_results">No matches</string>
+    <string name="quickjump_try_another">Try another chat title or action name.</string>
 </resources>

@@ -25,6 +25,12 @@ class HomePolishContractTest {
         assertTrue(landing.contains(".heightIn(min = 48.dp)"))
     }
 
+    @Test fun `empty search offers guidance and a clear action`() {
+        assertTrue(quick.contains("R.string.quickjump_try_another"))
+        assertTrue(quick.contains("R.string.common_clear"))
+        assertTrue(quick.contains("trailingIcon = if (query.isNotEmpty())"))
+    }
+
     @Test fun `sheet stays opaque and its results yield space to keyboard and title`() {
         assertTrue(quick.contains("surfaceContainerHigh.copy(alpha = 1f)"))
         assertTrue(quick.contains(".weight(1f, fill = false)"))

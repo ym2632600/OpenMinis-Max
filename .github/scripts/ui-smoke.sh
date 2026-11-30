@@ -165,4 +165,45 @@ shot 18-quick-jump-arabic-dark.png
 adb shell input keyevent 4 || true
 shot 18b-quick-jump-arabic-dark-keyboard-hidden.png
 
+# Test data only, inside this disposable CI emulator. No provider or network.
+# Populate real Room rows to inspect history and title search, not a UI mock.
+adb shell am force-stop "$PKG" || true
+adb pull "/data/data/$PKG/databases/minis.db" /tmp/smoke-minis.db || true
+adb pull "/data/data/$PKG/databases/minis.db-wal" /tmp/smoke-minis.db-wal || true
+python3 - <<'SAMPLE'
+import sqlite3, time
+c = sqlite3.connect('/tmp/smoke-minis.db')
+now = int(time.time() * 1000)
+for i, (title, category, preview) in enumerate([
+    ('Sample: Android project', 'Code', 'Emulator-only sample history'),
+    ('Sample: Weekly research', 'Research', 'A longer title and preview for layout review'),
+    ('عينة: خطة المشروع', 'Writing', 'بيانات تجريبية داخل المحاكي فقط'),
+    ('Sample: Travel checklist', 'Travel', 'No real bookings or messages'),
+]):
+    c.execute('INSERT OR REPLACE INTO sessions (id,title,model_id,created_at,updated_at,category,last_message,memory_enabled,edit_count) VALUES (?,?,?,?,?,?,?,1,0)',
+        ('smoke-sample-' + str(i), title, 'smoke-only', now-i*1000, now-i*1000, category, preview))
+c.commit()
+c.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+c.close()
+SAMPLE
+adb push /tmp/smoke-minis.db "/data/data/$PKG/databases/minis.db" || true
+adb shell rm -f "/data/data/$PKG/databases/minis.db-wal" "/data/data/$PKG/databases/minis.db-shm" || true
+open_and_shot "" 19-sample-history-arabic-dark.png
+tap_node "تنقّل سريع"
+adb shell input text Sample || true
+sleep 2
+shot 20-sample-quick-jump-filter.png
+adb shell input keyevent 4 || true
+shot 20b-sample-quick-jump-filter-keyboard-hidden.png
+adb shell input keyevent 4 || true
+adb shell am force-stop "$PKG" || true
+launch ""
+sleep 8
+tap_node "تنقّل سريع"
+adb shell input text zzznotfound || true
+sleep 2
+shot 21-quick-jump-no-results.png
+tap_node "مسح"
+shot 22-quick-jump-cleared.png
+
 ls -la shots/
