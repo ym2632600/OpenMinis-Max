@@ -16,7 +16,7 @@ Single source for the glass work in the one collected bundle. Every glass change
 | Element | Glass role | Spec | Status |
 |---|---|---|---|
 | Window backdrop | Neutral base | Neutral grey tones, no hue (Theme.kt) | done d180427 |
-| Home top bar | Floating, blurs list | Existing Haze blur; add hairline edge + soft shadow | to do |
+| Floating bars (home, chat) | Floating, blur list | Existing Haze blur + hairline lower edge drawn in glassBar (Haze 1.6.10 has no border or shadow option: style has only background, tints, blur radius, noise) | edge in code, awaiting screenshot |
 | Quick jump sheet | Floating sheet | Translucent surface over blurred home, hairline top edge, soft shadow | to do |
 | Settings, list rows | Flat | No glass; keep opaque surfaces for legibility | decision: no change |
 | Chat composer | Floating input | Hairline edge + soft shadow only, no extra blur | to do |

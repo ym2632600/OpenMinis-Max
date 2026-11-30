@@ -8,6 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
@@ -62,7 +64,17 @@ fun Modifier.glassBackdrop(): Modifier = composed {
 /** Draws the frosted blur + tint of [style] behind a bar floating over a [glassBackdrop]. */
 fun Modifier.glassBar(style: HazeStyle): Modifier = composed {
     val s = LocalHazeState.current
-    if (s != null) hazeEffect(state = s, style = style) else this
+    if (s != null) {
+        // Hairline lower edge so the floating bar reads as a separate layer
+        // (the 60fps liquid-glass reference). Neutral: the theme's own text
+        // colour at low alpha, so it works in light and dark. Haze has no
+        // border option, so it is drawn here; flat when glass is off.
+        val edge = androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+        hazeEffect(state = s, style = style).drawBehind {
+            val y = size.height - 0.5.dp.toPx()
+            drawLine(edge, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+        }
+    } else this
 }
 
 /**

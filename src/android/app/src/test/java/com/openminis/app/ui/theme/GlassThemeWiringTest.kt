@@ -45,7 +45,9 @@ class GlassThemeWiringTest {
         val glass = ProductionSources.read("ui/theme/Glass.kt")
         assertTrue("null default", glass.contains("compositionLocalOf<HazeState?> { null }"))
         assertTrue(glass.contains("if (s != null) hazeSource(state = s) else this"))
-        assertTrue(glass.contains("if (s != null) hazeEffect(state = s, style = style) else this"))
+        assertTrue("blur only with glass on", glass.contains("if (s != null) {") && glass.contains("hazeEffect(state = s, style = style)"))
+        assertTrue("exact no-op without glass", glass.contains("} else this"))
+        assertTrue("hairline edge drawn neutral from onSurface", glass.contains("colorScheme.onSurface.copy(alpha = 0.10f)") && glass.contains("drawBehind"))
     }
 
     @Test fun `settings bars float over a captured backdrop in glass mode only`() {
