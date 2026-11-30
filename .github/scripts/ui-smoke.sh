@@ -208,3 +208,31 @@ tap_node "مسح"
 shot 22-quick-jump-cleared.png
 
 ls -la shots/
+
+# Glass over sample history on every main surface, Arabic then English.
+# Sample rows are already in the disposable emulator DB (test data only).
+glass_surfaces() {  # $1 = filename suffix, $2 = quick jump node text
+  seed_glass strong
+  open_and_shot "" "30-home-sample-glass-$1.png"
+  tap_node "$2"
+  shot "31-quick-jump-sample-glass-$1.png"
+  adb shell input text Sample || true
+  sleep 2
+  adb shell input keyevent 4 || true
+  shot "32-quick-jump-filter-glass-$1.png"
+  adb shell input keyevent 4 || true
+  adb shell am force-stop "$PKG" || true
+  seed_glass strong
+  open_and_shot "minis://settings" "33-settings-glass-$1.png"
+  open_and_shot "minis://settings/appearance" "34-appearance-glass-$1.png"
+  open_and_shot "minis://action/new_chat" "35-chat-glass-$1.png"
+}
+glass_surfaces arabic "تنقّل سريع"
+adb root || true
+if adb shell setprop persist.sys.locale en-US; then
+  adb shell setprop ctl.restart zygote || true
+  adb wait-for-device
+  while [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" != "1" ]; do sleep 2; done
+  sleep 8
+  glass_surfaces english "Quick jump"
+fi
