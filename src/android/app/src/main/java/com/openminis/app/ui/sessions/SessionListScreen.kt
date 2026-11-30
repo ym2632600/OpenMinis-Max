@@ -1052,6 +1052,10 @@ fun SessionListScreen(
                             )
                         }
                     } else {
+                        // A visible entry, rather than hiding search inside the Shell menu.
+                        IconButton(onClick = { showQuickJump = true }) {
+                            Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.quickjump_menu))
+                        }
                         // [T-android-scheduled-tasks-design] Scheduled-tasks entry,
                         // sits to the left of the Shell button on the home toolbar.
                         // [T-android-scheduled-tasks-full] Badge shows the count of
@@ -3680,33 +3684,31 @@ private fun OnboardingLanding(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            // [T-setup-card-subtitle-clip] Scrollable, not just centered:
-            // foundation-layout measures a Column's children with the
-            // remaining main-axis space, so on short screens (e.g. the
-            // 320x640 CI emulator) the over-tall landing crushed the last
-            // card's subtitle to the leftover pixels and sliced its
-            // descenders ("Tap to begin" laid out in a 12px box). With a
-            // scroll state the children get unbounded height and every card
-            // lays out naturally; tall screens keep the centered look.
             .verticalScroll(rememberScrollState())
-            // Bottom padding ≈ top-bar height so the content visually centers
-            // relative to the whole screen, not just the Scaffold inner area.
-            .padding(horizontal = 32.dp)
-            .padding(bottom = 64.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .padding(horizontal = 24.dp)
+            .padding(top = 28.dp, bottom = 40.dp),
+        horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
-            imageVector = Icons.Default.AutoAwesome,
-            contentDescription = null,
-            modifier = Modifier.size(56.dp),
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Spacer(Modifier.height(16.dp))
-
+        // The app's own chat symbol, not a decorative AI sparkle hero.
+        Box(
+            modifier = Modifier.size(52.dp).background(
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                RoundedCornerShape(16.dp),
+            ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Forum,
+                contentDescription = null,
+                modifier = Modifier.size(26.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
+        Spacer(Modifier.height(20.dp))
         Text(
             text = stringResource(R.string.sessionlist_welcome_title),
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
         )
         Spacer(Modifier.height(8.dp))
@@ -3714,14 +3716,15 @@ private fun OnboardingLanding(
             text = stringResource(R.string.sessionlist_welcome_subtitle),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
         )
-
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(28.dp))
 
         Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f))
+                .padding(6.dp),
         ) {
             SetupStepCard(
                 number = 1,
@@ -3775,6 +3778,7 @@ private fun OnboardingLanding(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(onClick = onRestoreBackup)
+                    .heightIn(min = 48.dp)
                     .padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -3810,19 +3814,21 @@ private fun SetupStepCard(
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                color = if (isEnabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+                    else Color.Transparent,
                 shape = RoundedCornerShape(12.dp),
             )
-            .clickable(enabled = isEnabled, onClick = onClick)
-            .padding(14.dp),
+            .clickable(enabled = isEnabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(
             modifier = Modifier
-                .size(32.dp)
+                .size(30.dp)
                 .background(
-                    color = if (isDone) Color(0xFF34C759) else MaterialTheme.colorScheme.primary,
+                    color = if (isDone || isLocked) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.10f)
+                    else MaterialTheme.colorScheme.primary,
                     shape = CircleShape,
                 ),
             contentAlignment = Alignment.Center,
@@ -3831,13 +3837,13 @@ private fun SetupStepCard(
                 Icon(
                     imageVector = Icons.Default.Check,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(16.dp),
                 )
             } else {
                 Text(
                     text = "$number",
-                    color = Color.White,
+                    color = if (isLocked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                 )

@@ -115,6 +115,10 @@ shot 13-shell-menu.png
 tap_node "Quick jump"
 sleep 2
 shot 14-quick-jump.png
+adb shell input keyevent 4 || true
+sleep 2
+shot 14b-quick-jump-keyboard-hidden.png
+adb shell input keyevent 4 || true
 
 # ── Pass 5: strong glass, Arabic locale (RTL mirrored + values-ar) ───────────
 adb root || true
@@ -129,11 +133,23 @@ if adb shell setprop persist.sys.locale ar-EG; then
   open_and_shot "minis://settings/appearance" 10-appearance-arabic-glass-strong.png
   scroll_up
   shot 10b-appearance-arabic-glass-row.png
+  launch ""
+  sleep 8
+  tap_node "تنقّل سريع"
+  shot 15-quick-jump-arabic.png
+  adb shell input keyevent 4 || true
+  adb shell input keyevent 4 || true
 
   # ── Pass 6: glass off, Arabic locale (plain RTL) ───────────────────────────
   seed_glass off
   open_and_shot "" 11-home-arabic.png
   open_and_shot "minis://action/new_chat" 12-chat-arabic.png
 fi
+
+# Large-font narrow-screen regression: landing text must grow, not clip.
+adb shell settings put system font_scale 1.3 || true
+adb shell am force-stop "$PKG" || true
+open_and_shot "" 16-home-arabic-large-text.png
+adb shell settings put system font_scale 1.0 || true
 
 ls -la shots/

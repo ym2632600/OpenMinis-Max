@@ -1,5 +1,6 @@
 package com.openminis.app.ui.sessions
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,11 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -134,10 +140,25 @@ internal fun QuickJumpSheet(
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp),
         ) {
+            Row(
+                Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.quickjump_menu),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.common_close))
+                }
+            }
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                shape = RoundedCornerShape(16.dp),
                 singleLine = true,
                 placeholder = { Text(stringResource(R.string.quickjump_hint)) },
                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
@@ -153,7 +174,7 @@ internal fun QuickJumpSheet(
                     modifier = Modifier.padding(vertical = 24.dp).fillMaxWidth(),
                 )
             } else {
-                LazyColumn(modifier = Modifier.heightIn(max = 420.dp).padding(bottom = 16.dp)) {
+                LazyColumn(modifier = Modifier.weight(1f, fill = false).heightIn(max = 420.dp).padding(bottom = 16.dp)) {
                     val firstOfKind = results.filterIndexed { i, e -> i == 0 || results[i - 1].kind != e.kind }
                         .map { "${it.kind}:${it.key}" }.toSet()
                     items(results, key = { "${it.kind}:${it.key}" }) { entry ->
@@ -172,7 +193,7 @@ internal fun QuickJumpSheet(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(min = 48.dp)
+                                    .heightIn(min = 60.dp)
                                     .clickable(role = Role.Button) { open(entry) }
                                     .padding(vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -182,7 +203,9 @@ internal fun QuickJumpSheet(
                                     entry.icon,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(22.dp),
+                                    modifier = Modifier
+                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
+                                        .padding(9.dp).size(20.dp),
                                 )
                                 Spacer(Modifier.width(14.dp))
                                 Column(Modifier.weight(1f)) {
@@ -202,6 +225,12 @@ internal fun QuickJumpSheet(
                                         )
                                     }
                                 }
+                                Icon(
+                                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                                    modifier = Modifier.size(18.dp),
+                                )
                             }
                         }
                     }
