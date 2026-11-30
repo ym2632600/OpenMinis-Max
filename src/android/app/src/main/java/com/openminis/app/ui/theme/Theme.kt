@@ -201,8 +201,10 @@ fun MinisTheme(
     val baseScheme = if (darkTheme) DarkColorScheme else LightColorScheme
     val colorScheme = if (glassEffect) glassify(baseScheme, darkTheme, glassLevel) else baseScheme
 
-    // C16: the gradient the translucent surfaces float over. Restored to
-    // the default (null) when glass is off.
+    // C16: the backdrop the translucent surfaces float over. Neutral on
+    // purpose: glass takes its colour from the content behind it, not from a
+    // preset hue (60fps.design liquid-glass reference). Restored to the
+    // default (null) when glass is off.
     val context = LocalContext.current
     SideEffect {
         (context as? Activity)?.window?.setBackgroundDrawable(
@@ -210,9 +212,9 @@ fun MinisTheme(
                 GradientDrawable(
                     GradientDrawable.Orientation.TL_BR,
                     if (darkTheme) {
-                        intArrayOf(0xFF1A1B4B.toInt(), 0xFF3B2E6E.toInt(), 0xFF0F2027.toInt())
+                        intArrayOf(0xFF101114.toInt(), 0xFF1D1E23.toInt(), 0xFF0C0D0F.toInt())
                     } else {
-                        intArrayOf(0xFFA8C0FF.toInt(), 0xFFF8C8DC.toInt(), 0xFFE0F7FA.toInt())
+                        intArrayOf(0xFFF5F6F8.toInt(), 0xFFE6E8EC.toInt(), 0xFFF1F2F4.toInt())
                     },
                 )
             } else {

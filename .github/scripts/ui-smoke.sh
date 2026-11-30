@@ -209,30 +209,35 @@ shot 22-quick-jump-cleared.png
 
 ls -la shots/
 
-# Glass over sample history on every main surface, Arabic then English.
+# Glass over sample history on the main surfaces, Arabic/English, light/dark.
 # Sample rows are already in the disposable emulator DB (test data only).
-glass_surfaces() {  # $1 = filename suffix, $2 = quick jump node text
-  seed_glass strong
+glass_surfaces() {  # $1 = suffix, $2 = quick jump node, $3 = settings node, $4 = theme_mode
+  seed_glass strong "$4"
   open_and_shot "" "30-home-sample-glass-$1.png"
+  tap_node "$3"
+  sleep 3
+  shot "33-settings-glass-$1.png"
+  adb shell input keyevent 4 || true
+  sleep 2
   tap_node "$2"
   shot "31-quick-jump-sample-glass-$1.png"
   adb shell input text Sample || true
   sleep 2
   adb shell input keyevent 4 || true
   shot "32-quick-jump-filter-glass-$1.png"
-  adb shell input keyevent 4 || true
   adb shell am force-stop "$PKG" || true
-  seed_glass strong
-  open_and_shot "minis://settings" "33-settings-glass-$1.png"
-  open_and_shot "minis://settings/appearance" "34-appearance-glass-$1.png"
+  seed_glass strong "$4"
   open_and_shot "minis://action/new_chat" "35-chat-glass-$1.png"
 }
-glass_surfaces arabic "تنقّل سريع"
+glass_surfaces arabic-light "تنقّل سريع" "الإعدادات" 1
+glass_surfaces arabic-dark "تنقّل سريع" "الإعدادات" 2
 adb root || true
-if adb shell setprop persist.sys.locale en-US; then
-  adb shell setprop ctl.restart zygote || true
-  adb wait-for-device
-  while [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" != "1" ]; do sleep 2; done
-  sleep 8
-  glass_surfaces english "Quick jump"
-fi
+adb shell setprop persist.sys.locale en-US || true
+adb shell setprop persist.sys.language en || true
+adb shell setprop persist.sys.country US || true
+adb shell setprop ctl.restart zygote || true
+adb wait-for-device
+while [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" != "1" ]; do sleep 2; done
+sleep 8
+glass_surfaces english-light "Quick jump" "Settings" 1
+glass_surfaces english-dark "Quick jump" "Settings" 2
