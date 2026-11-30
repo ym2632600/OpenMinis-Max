@@ -53,6 +53,7 @@ seed_glass() {  # $1 = off|subtle|standard|strong
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map>
     <string name="glass_level">$1</string>
+    <int name="theme_mode" value="${2:-0}" />
 </map>
 PREFS
   adb push /tmp/appearance_prefs.xml "/data/data/$PKG/shared_prefs/appearance_prefs.xml" || true
@@ -133,6 +134,8 @@ if adb shell setprop persist.sys.locale ar-EG; then
   open_and_shot "minis://settings/appearance" 10-appearance-arabic-glass-strong.png
   scroll_up
   shot 10b-appearance-arabic-glass-row.png
+  # A launcher intent alone keeps Appearance on top. Restart into home.
+  adb shell am force-stop "$PKG" || true
   launch ""
   sleep 8
   tap_node "تنقّل سريع"
@@ -150,6 +153,16 @@ fi
 adb shell settings put system font_scale 1.3 || true
 adb shell am force-stop "$PKG" || true
 open_and_shot "" 16-home-arabic-large-text.png
+scroll_up
+shot 16b-home-arabic-large-text-scrolled.png
 adb shell settings put system font_scale 1.0 || true
+
+# Dark-mode evidence for the same real landing and sheet, not a mockup.
+seed_glass off 2
+open_and_shot "" 17-home-arabic-dark.png
+tap_node "تنقّل سريع"
+shot 18-quick-jump-arabic-dark.png
+adb shell input keyevent 4 || true
+shot 18b-quick-jump-arabic-dark-keyboard-hidden.png
 
 ls -la shots/

@@ -40,3 +40,9 @@ For each future UI task, add a small entry to its change description:
 - The corresponding existing Compose component and verification plan.
 
 If access is blocked, record the gap. Do not describe a gallery's marketing claims as an inspected flow. Prefer two relevant, understood references to a long list of unexplored links.
+
+## First native visual pass, 1.27
+
+Inspected the visible Lemonade chat-flow preview in [Mobbin's chatting collection](https://mobbin.com/search/apps/ios?content_type=flows&sort=popularity&filter=flowActions.Chatting+%26+Sending+Messages) and the actual [Voicenotes onboarding screens on Refero](https://refero.design/apps/search?app_id[id][]=315), 2026-11-30. These are collection/app URLs, not permanent links to an individual frame. Some additional flows are paid and were not inspected.
+
+Useful decisions: make the next task visually clearer than the unavailable tasks; keep copy aligned to a common reading edge; put the work ahead of decoration. Applied as one grouped setup panel with a tinted current step, a start-aligned heading, and a direct Quick jump entry. The sheet now has explicit dismissal and a scrollable action list that yields to the keyboard. Existing theme colors, chat layout and glass choices remain. No assets, branding, avatars or paywall patterns were copied. The app still needs real-device feedback; gallery resemblance is not a quality test.
