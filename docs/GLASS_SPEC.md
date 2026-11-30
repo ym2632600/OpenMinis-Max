@@ -17,9 +17,9 @@ Single source for the glass work in the one collected bundle. Every glass change
 |---|---|---|---|
 | Window backdrop | Neutral base | Neutral grey tones, no hue (Theme.kt) | done d180427 |
 | Floating bars (home, chat) | Floating, blur list | Existing Haze blur + hairline lower edge drawn in glassBar (Haze 1.6.10 has no border or shadow option: style has only background, tints, blur radius, noise) | edge in code, awaiting screenshot |
-| Quick jump sheet | Floating sheet | Translucent surface over blurred home, hairline top edge, soft shadow | to do |
+| Quick jump sheet | Modal sheet | Stays opaque. A ModalBottomSheet is its own window, so Haze cannot blur the home behind it, and a translucent version was already caught as unreadable in a CI screenshot. Real glass here would need a non-modal in-window overlay, a larger change with no way to verify it on a device | decision: no change |
 | Settings, list rows | Flat | No glass; keep opaque surfaces for legibility | decision: no change |
-| Chat composer | Floating input | Hairline edge + soft shadow only, no extra blur | to do |
+| Chat composer | Input surface | Already a distinct rounded surface in both themes (checked in screenshots); no extra effect added | decision: no change |
 | Bottom/other bars | Floating | Same edge + shadow recipe as home top bar | check per screen |
 
 ## Open limits
