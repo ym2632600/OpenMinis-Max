@@ -1,0 +1,209 @@
+package com.openminis.app.ui.sessions
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.openminis.app.R
+
+/** What a quick-jump row opens: a fixed app action, or one chat. */
+internal enum class QuickJumpKind { ACTION, CHAT }
+
+/**
+ * One row of the quick-jump sheet. [key] is stable per target (an action id or
+ * a session id) so rows keep their identity while the query changes.
+ */
+internal data class QuickJumpEntry(
+    val key: String,
+    val kind: QuickJumpKind,
+    val title: String,
+    val icon: ImageVector,
+    val subtitle: String? = null,
+    val onSelect: () -> Unit,
+)
+
+/** How many chats an empty query lists (the most recent ones, as given). */
+internal const val QUICK_JUMP_EMPTY_QUERY_CHATS = 8
+
+/** Upper bound on chat rows for a typed query, so a long history stays cheap. */
+internal const val QUICK_JUMP_MAX_CHAT_RESULTS = 30
+
+/**
+ * Filters and ranks quick-jump rows for [query]. Every whitespace-separated
+ * token must appear in the title or subtitle, case-insensitively. Rows whose
+ * title starts with the first token rank first, then rows with a word that
+ * starts with it, then the rest; ties keep the caller's order (the caller
+ * passes chats newest first). Actions always come before chats. A blank query
+ * lists every action and the newest [QUICK_JUMP_EMPTY_QUERY_CHATS] chats.
+ */
+internal fun filterQuickJump(entries: List<QuickJumpEntry>, query: String): List<QuickJumpEntry> {
+    val tokens = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val actions = entries.filter { it.kind == QuickJumpKind.ACTION }
+    val chats = entries.filter { it.kind == QuickJumpKind.CHAT }
+    if (tokens.isEmpty()) return actions + chats.take(QUICK_JUMP_EMPTY_QUERY_CHATS)
+
+    fun rank(e: QuickJumpEntry): Int? {
+        val title = e.title.lowercase()
+        val haystack = title + " " + (e.subtitle ?: "").lowercase()
+        if (tokens.any { it !in haystack }) return null
+        val first = tokens.first()
+        return when {
+            title.startsWith(first) -> 0
+            title.split(Regex("[\\s_\\-/.]+")).any { it.startsWith(first) } -> 1
+            first in title -> 2
+            else -> 3
+        }
+    }
+
+    fun ranked(list: List<QuickJumpEntry>): List<QuickJumpEntry> =
+        list.mapIndexedNotNull { i, e -> rank(e)?.let { Triple(it, i, e) } }
+            .sortedWith(compareBy({ it.first }, { it.second }))
+            .map { it.third }
+
+    return ranked(actions) + ranked(chats).take(QUICK_JUMP_MAX_CHAT_RESULTS)
+}
+
+/**
+ * A search-first sheet for jumping to a chat or an app action without
+ * scrolling. Opens with the keyboard up; Search/Enter opens the top row.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun QuickJumpSheet(
+    entries: List<QuickJumpEntry>,
+    onDismiss: () -> Unit,
+) {
+    var query by remember { mutableStateOf("") }
+    val focus = remember { FocusRequester() }
+    val results = remember(entries, query) { filterQuickJump(entries, query) }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+
+    fun open(entry: QuickJumpEntry) {
+        onDismiss()
+        entry.onSelect()
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .imePadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp),
+        ) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                singleLine = true,
+                placeholder = { Text(stringResource(R.string.quickjump_hint)) },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { results.firstOrNull()?.let(::open) }),
+            )
+            Spacer(Modifier.size(8.dp))
+            if (results.isEmpty()) {
+                Text(
+                    stringResource(R.string.quickjump_no_results),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 24.dp).fillMaxWidth(),
+                )
+            } else {
+                LazyColumn(modifier = Modifier.heightIn(max = 420.dp).padding(bottom = 16.dp)) {
+                    val firstOfKind = results.filterIndexed { i, e -> i == 0 || results[i - 1].kind != e.kind }
+                        .map { "${it.kind}:${it.key}" }.toSet()
+                    items(results, key = { "${it.kind}:${it.key}" }) { entry ->
+                        Column {
+                            if ("${entry.kind}:${entry.key}" in firstOfKind) {
+                                Text(
+                                    stringResource(
+                                        if (entry.kind == QuickJumpKind.ACTION) R.string.quickjump_actions
+                                        else R.string.quickjump_chats,
+                                    ),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+                                )
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .clickable(role = Role.Button) { open(entry) }
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Start,
+                            ) {
+                                Icon(
+                                    entry.icon,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                                Spacer(Modifier.width(14.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        entry.title,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    entry.subtitle?.let {
+                                        Text(
+                                            it,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

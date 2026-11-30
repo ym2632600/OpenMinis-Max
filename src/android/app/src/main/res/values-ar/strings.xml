@@ -2831,4 +2831,11 @@
         <item quantity="many">%d نموذجًا</item>
         <item quantity="other">%d نموذج</item>
     </plurals>
+    <string name="common_add">إضافة</string>
+    <string name="common_clear">مسح</string>
+    <string name="quickjump_menu">تنقّل سريع</string>
+    <string name="quickjump_hint">انتقل إلى محادثة أو إجراء</string>
+    <string name="quickjump_actions">الإجراءات</string>
+    <string name="quickjump_chats">المحادثات</string>
+    <string name="quickjump_no_results">لا توجد نتائج</string>
 </resources>

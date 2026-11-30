@@ -3013,4 +3013,11 @@
     <string name="telegram_reply_voice_failed">Sorry, I could not make out that voice note. Try again, or type it?</string>
     <string name="telegram_voice_replies">Voice replies</string>
     <string name="telegram_voice_replies_subtitle">The bot also answers with a spoken voice note</string>
+    <string name="common_add">Add</string>
+    <string name="common_clear">Clear</string>
+    <string name="quickjump_menu">Quick jump</string>
+    <string name="quickjump_hint">Jump to a chat or action</string>
+    <string name="quickjump_actions">Actions</string>
+    <string name="quickjump_chats">Chats</string>
+    <string name="quickjump_no_results">No matches</string>
 </resources>

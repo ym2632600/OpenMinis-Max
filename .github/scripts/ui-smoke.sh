@@ -58,6 +58,37 @@ PREFS
   adb push /tmp/appearance_prefs.xml "/data/data/$PKG/shared_prefs/appearance_prefs.xml" || true
 }
 
+
+scroll_up() {  # swipe the content up one screen
+  SIZE=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1)
+  W=${SIZE%x*}; H=${SIZE#*x}
+  adb shell input swipe $((W / 2)) $((H * 8 / 10)) $((W / 2)) $((H * 2 / 10)) 400 || true
+  sleep 2
+}
+
+tap_node() {  # $1 = text or content-desc substring to tap (best effort)
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || return 0
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 || return 0
+  XY=$(python3 - "$1" <<'PY'
+import re, sys
+needle = sys.argv[1]
+xml = open('/tmp/ui.xml', encoding='utf-8', errors='ignore').read()
+for m in re.finditer(r'<node [^>]*>', xml):
+    n = m.group(0)
+    t = re.search(r' text="([^"]*)"', n)
+    d = re.search(r' content-desc="([^"]*)"', n)
+    if needle in (t.group(1) if t else '') or needle in (d.group(1) if d else ''):
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+        if b:
+            x1, y1, x2, y2 = map(int, b.groups())
+            print((x1 + x2) // 2, (y1 + y2) // 2)
+            break
+PY
+)
+  [ -n "$XY" ] && adb shell input tap $XY || true
+  sleep 2
+}
+
 # ── Pass 1: glass off, English ───────────────────────────────────────────────
 seed_glass off
 open_and_shot "" 01-home.png
@@ -73,6 +104,17 @@ for LEVEL in subtle standard strong; do
 done
 seed_glass standard
 open_and_shot "minis://settings/appearance" 07-appearance-glass-standard.png
+scroll_up
+shot 07b-appearance-glass-row.png
+
+# Quick jump sheet: shell menu, then the first item.
+launch ""
+sleep 8
+tap_node "Shell"
+shot 13-shell-menu.png
+tap_node "Quick jump"
+sleep 2
+shot 14-quick-jump.png
 
 # ── Pass 5: strong glass, Arabic locale (RTL mirrored + values-ar) ───────────
 adb root || true
@@ -85,6 +127,8 @@ if adb shell setprop persist.sys.locale ar-EG; then
   open_and_shot "" 08-home-arabic-glass-strong.png
   open_and_shot "minis://action/new_chat" 09-chat-arabic-glass-strong.png
   open_and_shot "minis://settings/appearance" 10-appearance-arabic-glass-strong.png
+  scroll_up
+  shot 10b-appearance-arabic-glass-row.png
 
   # ── Pass 6: glass off, Arabic locale (plain RTL) ───────────────────────────
   seed_glass off

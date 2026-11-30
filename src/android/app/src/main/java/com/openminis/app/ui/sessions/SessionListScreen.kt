@@ -79,6 +79,9 @@ import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.ChecklistRtl
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material.icons.outlined.Code
@@ -765,6 +768,7 @@ fun SessionListScreen(
     var showOverflowMenu by remember { mutableStateOf(false) }
     var editSession by remember { mutableStateOf<ChatSessionEntity?>(null) }
     var showBrowserSheet by remember { mutableStateOf(false) }
+    var showQuickJump by remember { mutableStateOf(false) }
     var showBrowserSettings by remember { mutableStateOf(false) }
     val browserTabPool = remember { com.openminis.app.browser.BrowserTabPool(context) }
 
@@ -1077,6 +1081,17 @@ fun SessionListScreen(
                                 onDismissRequest = { showOverflowMenu = false },
                                 offset = DpOffset(0.dp, 0.dp),
                             ) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.quickjump_menu)) },
+                                    onClick = {
+                                        showOverflowMenu = false
+                                        showQuickJump = true
+                                    },
+                                    leadingIcon = {
+                                        Icon(Icons.Outlined.Bolt, contentDescription = null)
+                                    },
+                                )
+                                MinisMenuDivider()
                                 if (sessions.isNotEmpty()) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.sessionlist_select_action)) },
@@ -1832,6 +1847,43 @@ fun SessionListScreen(
                 editSession = null
             },
         )
+    }
+
+    // Quick jump: search-first sheet over chats and the main app actions.
+    if (showQuickJump) {
+        val newChatTitle = stringResource(R.string.new_chat)
+        val labelSettings = stringResource(R.string.sessionlist_settings)
+        val labelScheduled = stringResource(R.string.sessionlist_scheduled_tasks)
+        val labelTerminal = stringResource(R.string.sessionlist_shell_terminal)
+        val labelRootfs = stringResource(R.string.sessionlist_rootfs_management)
+        val labelBrowser = stringResource(R.string.sessionlist_open_browser)
+        val quickJumpEntries = remember(
+            persistedSessions, newChatTitle, labelSettings, labelScheduled, labelTerminal, labelRootfs, labelBrowser,
+        ) {
+            val actions = listOf(
+                QuickJumpEntry("new_chat", QuickJumpKind.ACTION, newChatTitle, Icons.Outlined.Add) {
+                    scope.launch {
+                        val sessionId = viewModel.createNewSession()
+                        if (sessionId != null) onNewChatGuarded(sessionId)
+                    }
+                },
+                QuickJumpEntry("settings", QuickJumpKind.ACTION, labelSettings, Icons.Outlined.Settings) { onSettingsClick() },
+                QuickJumpEntry("scheduled", QuickJumpKind.ACTION, labelScheduled, Icons.Outlined.Schedule) { onScheduledTasksClick() },
+                QuickJumpEntry("terminal", QuickJumpKind.ACTION, labelTerminal, Icons.Outlined.Terminal) { onTerminalClick() },
+                QuickJumpEntry("rootfs", QuickJumpKind.ACTION, labelRootfs, Icons.Outlined.Settings) { onRootfsClick() },
+                QuickJumpEntry("browser", QuickJumpKind.ACTION, labelBrowser, Icons.Outlined.Language) {
+                    browserTabPool.ensureTabForUI()
+                    showBrowserSheet = true
+                },
+            )
+            val chats = persistedSessions.sortedByDescending { it.updatedAt }.map { session ->
+                QuickJumpEntry(session.id, QuickJumpKind.CHAT, session.title?.takeIf { it.isNotBlank() } ?: newChatTitle, Icons.Outlined.ChatBubbleOutline) {
+                    onSessionClickGuarded(session.id)
+                }
+            }
+            actions + chats
+        }
+        QuickJumpSheet(entries = quickJumpEntries, onDismiss = { showQuickJump = false })
     }
 
     // Browser sheet

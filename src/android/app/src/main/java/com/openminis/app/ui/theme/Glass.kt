@@ -1,7 +1,10 @@
 package com.openminis.app.ui.theme
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -48,6 +51,8 @@ enum class GlassLevel(val code: String) {
 /** The active glass level; [GlassLevel.OFF] outside a glass [MinisTheme]. */
 val LocalGlassLevel = compositionLocalOf { GlassLevel.OFF }
 
+private const val GLASS_LEVEL_EASE_MS = 220
+
 /** Captures this subtree as the backdrop that [glassBar] bars sample. */
 fun Modifier.glassBackdrop(): Modifier = composed {
     val s = LocalHazeState.current
@@ -68,14 +73,17 @@ fun Modifier.glassBar(style: HazeStyle): Modifier = composed {
  * beta's largest radius (30dp) with a heavier tint so text stays readable.
  */
 @Composable
-@ReadOnlyComposable
 fun glassBarStyle(containerColor: Color): HazeStyle {
     val light = containerColor.luminance() >= 0.5f
-    val (radius, alpha) = when (LocalGlassLevel.current) {
+    val (targetRadius, targetAlpha) = when (LocalGlassLevel.current) {
         GlassLevel.SUBTLE -> 12.dp to if (light) 0.50f else 0.60f
         GlassLevel.STRONG -> 32.dp to if (light) 0.72f else 0.78f
         else -> 24.dp to if (light) 0.60f else 0.65f
     }
+    // Switching level eases the blur and tint instead of snapping. The first
+    // composition starts at the target, so nothing animates on screen entry.
+    val radius by animateDpAsState(targetRadius, tween(GLASS_LEVEL_EASE_MS), label = "glassBlur")
+    val alpha by animateFloatAsState(targetAlpha, tween(GLASS_LEVEL_EASE_MS), label = "glassTint")
     return HazeStyle(
         blurRadius = radius,
         backgroundColor = containerColor,

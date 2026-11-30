@@ -58,6 +58,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -777,7 +779,11 @@ private fun PickerRow(
         label = { Text(title) },
         trailingIcon = if (onClear != null) {
             {
-                IconButton(onClick = onClear) {
+                val clearLabel = stringResource(R.string.common_clear)
+                IconButton(
+                    onClick = onClear,
+                    modifier = Modifier.semantics { contentDescription = clearLabel },
+                ) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(0.dp))
                     Text("✕", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
