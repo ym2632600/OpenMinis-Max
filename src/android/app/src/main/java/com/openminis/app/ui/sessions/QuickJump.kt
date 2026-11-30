@@ -123,6 +123,9 @@ internal fun QuickJumpSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        // Glass themes make the scheme's surfaces translucent; a sheet full of
+        // text must stay opaque or the screen behind shows through the rows.
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 1f),
     ) {
         Column(
             modifier = Modifier
