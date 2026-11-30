@@ -30,3 +30,12 @@ Improve the home/setup entry, Quick jump and their nearby settings consistency. 
 ## Release discipline
 
 Collect the related findings and changes first. A debug build is review evidence, not a release. Do not tag each refinement. Before one final release: inspect the completed screenshot matrix, keep all tests, run the full gate, verify the signed APK and write accurate New / Improved / Fixed notes. Do not claim an app-wide redesign, a complete accessibility audit or superiority to Apple from this bounded pass.
+
+## Glass update and final verification
+
+- Glass backdrop is now neutral grey in light and dark. The earlier preset blue/pink/mint and indigo/purple gradient was removed, following the 60fps liquid-glass reference (docs/GLASS_SPEC.md).
+- Floating glass bars (home, chat) have a neutral hairline lower edge, drawn in glassBar because Haze 1.6.10 has no border or shadow option. Inspected in light and dark Arabic screenshots.
+- Decisions, not code: the Quick jump sheet stays opaque (separate modal window, cannot be blurred by Haze, an earlier translucent version was unreadable) and the chat composer is unchanged.
+- GlassThemeWiringTest: the line that pinned the old glassBar string was split into three assertions covering the same guarantees plus the edge. No test was removed.
+- Full verification (6,378 tests, signed build, publish=false) passed on main 4212449.
+- Not verified: real device, TalkBack, frame time, English glass screenshots (the emulator would not switch back to English), the reference videos themselves (only the pages' text and thumbnails were read). Round avatars and Recent Used untouched. Chat motion ideas from the Fabee and Kate Deyneka references are deferred.
