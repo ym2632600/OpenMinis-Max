@@ -14,6 +14,11 @@ on:
       tag:
         description: 'Release tag to create (e.g. v1.0.0)'
         required: true
+      publish:
+        description: 'Publish a release after verification (false runs the full gate only)'
+        type: boolean
+        default: true
+        required: true
 
 permissions:
   contents: write
@@ -139,6 +144,7 @@ jobs:
           echo "ASSET_NAME=$ASSET" >> "$GITHUB_ENV"
 
       - name: Create GitHub Release with APK
+        if: github.event_name != 'workflow_dispatch' || inputs.publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

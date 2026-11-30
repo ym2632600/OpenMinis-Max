@@ -54,6 +54,7 @@ seed_glass() {  # $1 = off|subtle|standard|strong
 <map>
     <string name="glass_level">$1</string>
     <int name="theme_mode" value="${2:-0}" />
+    <int name="launch_session" value="3" />
 </map>
 PREFS
   adb push /tmp/appearance_prefs.xml "/data/data/$PKG/shared_prefs/appearance_prefs.xml" || true
