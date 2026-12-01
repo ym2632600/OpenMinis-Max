@@ -349,6 +349,7 @@
     <string name="soul_icon_crop_hint">Drag and pinch to choose what shows in the circle.</string>
     <string name="soul_icon_crop_cancel">Cancel</string>
     <string name="soul_icon_crop_confirm">Use photo</string>
+    <string name="cmd_pills_more">More…</string>
     <string name="soul_icon_error_too_large">That image is too large to store. Try a simpler one.</string>
     <string name="settings_env_vars">Environment Variables</string>
     <string name="settings_env_vars_subtitle">Variables injected into the sandbox</string>

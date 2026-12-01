@@ -6568,6 +6568,29 @@ fun ChatScreen(
                             }
                         }
                     }
+                    // D4: contextual command pills (existing skill/MCP rows; same fill as the "/" menu).
+                    run {
+                        val pillsSlashOpen by viewModel.showSlashMenu.collectAsState()
+                        if (shouldShowCommandPills(
+                                composerEmpty = inputFieldValue.text.isEmpty(),
+                                focused = inputFocused,
+                                streaming = isStreaming,
+                                slashMenuOpen = pillsSlashOpen,
+                                usageHintPresent = contextUsageHint != null,
+                                hasAttachments = attachments.isNotEmpty() || pastedTexts.isNotEmpty(),
+                            )
+                        ) {
+                            ComposerCommandPills(
+                                rows = commandPillRows(viewModel.slashFillRowsUnfiltered()),
+                                onPick = { cmd ->
+                                    viewModel.setInputText(viewModel.executeSlashCommand(cmd, inputText))
+                                    try { inputFocusRequester.requestFocus() } catch (_: IllegalStateException) {}
+                                    keyboardController?.show()
+                                },
+                                onMore = { viewModel.setInputText(viewModel.showSlashMenuOverInput(inputText)) },
+                            )
+                        }
+                    }
                     // Attachment thumbnails inside the box (iOS: 64×64 squares)
                     // [T-android-paste-placeholder] One chip per folded paste,
                     // above the attachment row. Same 12dp gutter so the two

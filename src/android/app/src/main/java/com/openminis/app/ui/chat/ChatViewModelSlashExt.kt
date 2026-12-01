@@ -297,3 +297,36 @@ internal fun ChatViewModel.endSlashSessionForSend() {
 internal fun ChatViewModel.slashMenuSetSelectedIndex(index: Int) {
     _slashMenuSelectedIndex.value = index
 }
+
+/**
+ * D4: the skill and MCP rows exactly as [filteredSlashCommands] builds them, but ignoring
+ * the typed filter (a filter left over from an earlier "/" must not shrink the pills).
+ */
+internal fun ChatViewModel.slashFillRowsUnfiltered(): List<SlashCommand> {
+    val sid = activeSessionId
+    val skillRows = skillRepository?.skills?.value
+        ?.filter { skillRepository.isEnabledForSession(it.id, sid) }
+        ?.sortedBy { it.name.lowercase() }
+        ?.map { skill ->
+            SlashCommand(
+                id = "skill:${skill.id}",
+                icon = Icons.Outlined.Extension,
+                title = skill.name,
+                subtitle = skill.description.trim(),
+                isSkill = true,
+            )
+        } ?: emptyList()
+    val mcpRows = mcpRepository?.servers?.value
+        ?.filter { mcpRepository.isEnabledForSession(it.id, sid) }
+        ?.sortedBy { it.id.lowercase() }
+        ?.map { server ->
+            SlashCommand(
+                id = "mcp:${server.id}",
+                icon = Icons.Outlined.Build,
+                title = server.id,
+                subtitle = server.note?.trim().orEmpty(),
+                isMcp = true,
+            )
+        } ?: emptyList()
+    return skillRows + mcpRows
+}
