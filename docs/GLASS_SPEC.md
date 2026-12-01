@@ -28,3 +28,10 @@ No real device, no TalkBack pass, no frame-time measurement. Chat motion ideas f
 ## D9/G7 record (2026-12-01)
 - D9: home and chat top bars are inset floating capsules (12 dp side inset, 28 dp corners, neutral soft shadow, closed 0.5 dp rim, static light line on the top inner edge in light mode only). Off level is unchanged. Settings bars stay full width (not in D9 scope).
 - G7 (Strong blur radius): read Haze 1.6.10 source (haze/src/androidMain/.../RenderEffect.android.kt). It does not clamp the radius; it calls RenderEffect.createBlurEffect and rethrows IllegalArgumentException if the platform rejects the value. Strong is 32 dp, about 112 px at density 3.5; no platform rejection is documented at that size, but this is unverified on real devices.
+
+## D10 audit record (2026-12-01)
+Floating controls checked in code against the references (white circles with a soft shadow, a dark pill):
+- Home New Chat and Search FABs: already circles with a soft neutral shadow (pinned by SessionListFabShadowTest). No change.
+- Back and menu buttons in the home and chat top bars: now sit inside the D9 capsule. No separate treatment, so they are not drawn twice.
+- Composer round buttons (attach, slash, mic, send): sit inside the composer's own opaque surface, not over a blurred backdrop. Adding glass or a shadow there would be decoration without the blur behind it (rule: do not add glass to look advanced). No change.
+- Chat floating tool status pill and scroll button: not over a glassBackdrop in the current code path, so no glass added. Left as is until a screenshot shows a reason.
