@@ -139,7 +139,7 @@ fun Modifier.glassBackdrop(): Modifier = composed {
                     this@drawWithContent.drawContent()
                     drawRect(
                         brush = Brush.verticalGradient(
-                            colors = listOf(bg.copy(alpha = 0.90f), bg.copy(alpha = 0f)),
+                            colors = listOf(bg.copy(alpha = 0.55f), bg.copy(alpha = 0f)),
                             startY = 0f,
                             endY = fadePx,
                         ),
