@@ -202,7 +202,6 @@ internal fun TypingIndicator(
 ) {
     // [T-android-decorative-anim-perf] Shared 30 fps tick instead of a private
     // 90 fps infinite transition; the layer-lambda read below was already right.
-    val tick = rememberDecorativeTick()
     // Live Soul name → "<custom name> is thinking…" when the user renamed
     // the assistant in Soul settings. SoulStore.cachedMetadata is a StateFlow
     // that's updated on save (SoulSettingsScreen) and at app start
@@ -220,24 +219,15 @@ internal fun TypingIndicator(
                 RetryBadge(attempt = retryAttempt, maxAttempts = retryMax, onClick = onRetryBadgeClick)
             }
         }
+        // D2: the liquid blob replaces the three bouncing dots (decorative; the label is the name).
+        ThinkingBlob(
+            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+            modifier = Modifier.align(Alignment.CenterVertically).padding(end = 8.dp),
+        )
         Text(
             text = stringResource(R.string.chat_typing_indicator, soulName),
             fontSize = 15.sp,
             color = ChatColors.tertiaryText,
         )
-        // Animated bouncing dots
-        val dots = listOf(".", ".", ".")
-        dots.forEachIndexed { index, dot ->
-            Text(
-                text = dot,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = ChatColors.tertiaryText,
-                modifier = Modifier.graphicsLayer {
-                    val p = decorativePingPong(decorativePhase(tick.value, 800, index * 150))
-                    translationY = -6.dp.toPx() * p
-                },
-            )
-        }
     }
 }
