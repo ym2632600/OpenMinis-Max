@@ -158,6 +158,11 @@ shot 55-chat-content-strong-light-en.png
 adb shell input swipe 500 700 500 300 300 || true
 sleep 2
 shot 56-chat-content-scrolled-strong-light-en.png
+for STEP in b c d e; do
+  adb shell input swipe 500 600 500 480 600 || true
+  sleep 1
+  shot "56-$STEP-chat-scrolled-steps-light.png"
+done
 seed_glass strong 2
 open_and_shot "" 57-home-dark-before-open.png
 tap_node "Sample 1: Android project"
@@ -165,6 +170,11 @@ sleep 5
 adb shell input swipe 500 700 500 300 300 || true
 sleep 2
 shot 58-chat-content-scrolled-strong-dark-en.png
+for STEP in b c d e; do
+  adb shell input swipe 500 600 500 480 600 || true
+  sleep 1
+  shot "58-$STEP-chat-scrolled-steps-dark.png"
+done
 seed_glass standard
 
 # D12: dark theme x every glass level, English (runs before the locale switch, so
