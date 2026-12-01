@@ -24,3 +24,7 @@ Single source for the glass work in the one collected bundle. Every glass change
 
 ## Open limits
 No real device, no TalkBack pass, no frame-time measurement. Chat motion ideas from the Fabee and Kate Deyneka pages were deferred (Nov 30 9:34 PM) and are now in scope as D2 to D6 of the UI renewal prompt (Dec 1). Glass renewal is D9 to D12.
+
+## D9/G7 record (2026-12-01)
+- D9: home and chat top bars are inset floating capsules (12 dp side inset, 28 dp corners, neutral soft shadow, closed 0.5 dp rim, static light line on the top inner edge in light mode only). Off level is unchanged. Settings bars stay full width (not in D9 scope).
+- G7 (Strong blur radius): read Haze 1.6.10 source (haze/src/androidMain/.../RenderEffect.android.kt). It does not clamp the radius; it calls RenderEffect.createBlurEffect and rethrows IllegalArgumentException if the platform rejects the value. Strong is 32 dp, about 112 px at density 3.5; no platform rejection is documented at that size, but this is unverified on real devices.
