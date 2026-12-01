@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asComposeRenderEffect
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
@@ -136,21 +135,20 @@ fun Modifier.glassBackdrop(): Modifier = composed {
         this
             .onGloballyPositioned { b.origin = it.positionInRoot() }
             .drawWithContent {
-                // The content is drawn straight to the screen, and recorded again into the
-                // backdrop layer. The layer is never drawn to the screen itself: a layer drawn
-                // both on screen and inside the glass layers showed nothing in the glass
-                // (CI screenshots 8b498dc), the pattern below is the one that works.
+                // Compose's own capture pattern: the content is recorded once into the backdrop
+                // layer and that layer is what reaches the screen; the glass bars replay the same
+                // layer. (Recording a second drawContent() beside the on-screen draw left the layer
+                // empty on device, CI measurements 447daf8.)
                 val edge = Brush.verticalGradient(
                     colors = listOf(bg.copy(alpha = 0.55f), bg.copy(alpha = 0f)),
                     startY = 0f,
                     endY = fadePx,
                 )
-                drawContent()
-                drawRect(brush = edge, size = Size(size.width, fadePx))
                 b.layer.record(this, layoutDirection, IntSize(size.width.toInt(), size.height.toInt())) {
                     this@drawWithContent.drawContent()
                     drawRect(brush = edge, size = Size(size.width, fadePx))
                 }
+                drawLayer(b.layer)
             }
     }
 }
@@ -202,8 +200,6 @@ fun Modifier.glassBar(style: GlassStyle): Modifier = composed {
         val pill = LocalGlassPill.current
         var pos by remember { mutableStateOf(Offset.Zero) }
         val layer = rememberGraphicsLayer()
-        val dbgRaw = rememberGraphicsLayer()
-        val dbgBlur = rememberGraphicsLayer()
         val cache = remember { GlassEffectCache() }
         val rimColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
         this
@@ -236,37 +232,7 @@ fun Modifier.glassBar(style: GlassStyle): Modifier = composed {
                 val outline = Path().apply {
                     addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(radius)))
                 }
-                // DIAGNOSTIC (temporary, not for release): four vertical zones show where the glass sampling fails.
-                // 1 raw backdrop drawn directly, 2 raw via own layer, 3 blur only, 4 full liquid glass.
-                if (sdk >= 31) {
-                    val ox = pad - (pos.x - b.origin.x)
-                    val oy = pad - (pos.y - b.origin.y)
-                    dbgRaw.record(this, layoutDirection, IntSize(w + 2 * pad, h + 2 * pad)) {
-                        drawRect(style.base)
-                        translate(ox, oy) { drawLayer(b.layer) }
-                    }
-                    dbgBlur.record(this, layoutDirection, IntSize(w + 2 * pad, h + 2 * pad)) {
-                        drawRect(style.base)
-                        translate(ox, oy) { drawLayer(b.layer) }
-                    }
-                    dbgBlur.renderEffect = PlatformRenderEffect.createBlurEffect(8.dp.toPx(), 8.dp.toPx(), Shader.TileMode.CLAMP).asComposeRenderEffect()
-                    val q = size.width / 4f
-                    clipPath(outline) {
-                        clipRect(0f, 0f, q, size.height) {
-                            translate(-padPx, -padPx) { drawLayer(layer) }
-                        }
-                        clipRect(q, 0f, 2 * q, size.height) {
-                            translate(-padPx, -padPx) { drawLayer(dbgRaw) }
-                        }
-                        clipRect(2 * q, 0f, 3 * q, size.height) {
-                            translate(-padPx, -padPx) { drawLayer(dbgBlur) }
-                        }
-                        clipRect(3 * q, 0f, size.width, size.height) {
-                            translate(-padPx, -padPx) { drawLayer(layer) }
-                        }
-                    }
-                }
-                if (false) clipPath(outline) {
+                clipPath(outline) {
                     if (sdk >= 31) {
                         translate(-padPx, -padPx) { drawLayer(layer) }
                     }
