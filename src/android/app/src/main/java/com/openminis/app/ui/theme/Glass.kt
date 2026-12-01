@@ -147,11 +147,9 @@ fun Modifier.glassBackdrop(): Modifier = composed {
                 )
                 drawContent()
                 drawRect(brush = edge, size = Size(size.width, fadePx))
-                run { var y = 0f; while (y < 700f) { drawRect(Color.Red, topLeft = Offset(0f, y), size = Size(size.width, 4f)); y += 24f } } // TEMP stripes
                 b.layer.record(this, layoutDirection, IntSize(size.width.toInt(), size.height.toInt())) {
                     this@drawWithContent.drawContent()
                     drawRect(brush = edge, size = Size(size.width, fadePx))
-                    run { var y = 0f; while (y < 700f) { drawRect(Color.Blue, topLeft = Offset(0f, y), size = Size(size.width, 4f)); y += 24f } } // TEMP stripes (blue in layer, red on screen)
                 }
             }
     }
@@ -255,13 +253,13 @@ fun Modifier.glassBar(style: GlassStyle): Modifier = composed {
                     val q = size.width / 4f
                     clipPath(outline) {
                         clipRect(0f, 0f, q, size.height) {
-                            translate(ox - pad, oy - pad) { drawLayer(b.layer) }
+                            translate(-padPx, -padPx) { drawLayer(layer) }
                         }
                         clipRect(q, 0f, 2 * q, size.height) {
-                            translate(ox - pad, oy - pad) { drawLayer(b.layer) }
+                            translate(-padPx, -padPx) { drawLayer(dbgRaw) }
                         }
                         clipRect(2 * q, 0f, 3 * q, size.height) {
-                            translate(-pos.x, -pos.y) { drawLayer(b.layer) }
+                            translate(-padPx, -padPx) { drawLayer(dbgBlur) }
                         }
                         clipRect(3 * q, 0f, size.width, size.height) {
                             translate(-padPx, -padPx) { drawLayer(layer) }
