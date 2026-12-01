@@ -220,16 +220,16 @@ fun MinisTheme(
     val typography = scaledTypography(fontScale)
     val chatPalette = if (darkTheme) DarkChatPalette else LightChatPalette
 
-    // C16: the shared haze state exists only while glass is on, so every
+    // C16: the shared glass backdrop exists only while glass is on, so every
     // glassBar / glassBackdrop modifier is a no-op in the default theme.
-    val hazeState = remember { dev.chrisbanes.haze.HazeState() }
+    val glassBackdropState = rememberGlassBackdrop()
     MaterialTheme(
         colorScheme = colorScheme,
         shapes = MinisShapes,
         typography = typography,
     ) {
         CompositionLocalProvider(
-            LocalHazeState provides (if (glassEffect) hazeState else null),
+            LocalGlassBackdrop provides (if (glassEffect) glassBackdropState else null),
             LocalGlassLevel provides glassLevel,
             LocalChatPalette provides chatPalette,
             content = content,

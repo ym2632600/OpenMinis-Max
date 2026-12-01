@@ -307,12 +307,11 @@ import com.openminis.app.data.repository.MemoryRepository
 import com.openminis.app.data.repository.ProviderRepository
 import com.openminis.app.ui.browser.BrowserSheet
 import com.openminis.app.ui.theme.ChatColors
-import com.openminis.app.ui.theme.LocalHazeState
+import com.openminis.app.ui.theme.LocalGlassBackdrop
 import com.openminis.app.ui.theme.glassBackdrop
 import com.openminis.app.ui.theme.glassBarStyle
 import com.openminis.app.ui.theme.glassBar
 import com.openminis.app.ui.theme.glassPillFrame
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import com.openminis.app.ui.components.MinisTextButton
 import com.openminis.app.ui.components.safeLaunchPicker
 
@@ -519,7 +518,7 @@ private data class ScrollFollowKey(
     val blockSig: Long,
 )
 
-@OptIn(ExperimentalMaterial3Api::class, kotlinx.coroutines.FlowPreview::class, ExperimentalLayoutApi::class, ExperimentalHazeMaterialsApi::class)
+@OptIn(ExperimentalMaterial3Api::class, kotlinx.coroutines.FlowPreview::class, ExperimentalLayoutApi::class)
 @Composable
 fun ChatScreen(
     sessionId: String,
@@ -2984,7 +2983,7 @@ fun ChatScreen(
     // the message list (which scrolls beneath and feeds the blur) instead of
     // the Scaffold docking it above the content. With glass off it is passed
     // to the Scaffold's topBar slot exactly as before.
-    val glassHaze = LocalHazeState.current
+    val glassBackdropOn = LocalGlassBackdrop.current
     val chatGlassBarStyle = glassBarStyle(containerColor = ChatColors.background)
     var chatGlassBarHeight by remember { mutableIntStateOf(0) }
     val chatGlassDensity = LocalDensity.current
@@ -3750,12 +3749,12 @@ fun ChatScreen(
                     }
                 },
                 // D9: the glass capsule applies the status-bar inset outside its shape.
-                windowInsets = if (glassHaze != null) WindowInsets(0, 0, 0, 0) else WindowInsets.statusBars,
+                windowInsets = if (glassBackdropOn != null) WindowInsets(0, 0, 0, 0) else WindowInsets.statusBars,
                 colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
-                    // C16 glass: the floating bar is transparent so the haze
+                    // C16 glass: the floating bar is transparent so the glass surface
                     // blur + tint behind it is the visible surface.
-                    containerColor = if (glassHaze != null) Color.Transparent else ChatColors.background.copy(alpha = 0.92f),
-                    scrolledContainerColor = if (glassHaze != null) Color.Transparent else ChatColors.background.copy(alpha = 0.92f),
+                    containerColor = if (glassBackdropOn != null) Color.Transparent else ChatColors.background.copy(alpha = 0.92f),
+                    scrolledContainerColor = if (glassBackdropOn != null) Color.Transparent else ChatColors.background.copy(alpha = 0.92f),
                 ),
                 // [T-android-topbar-shrink] 76dp → 68dp. The earlier
                 // T-topbar-model-row-clip fix bumped 60dp → 76dp to give the
@@ -3786,7 +3785,7 @@ fun ChatScreen(
         // the scheduled-task pill, so the list (padded by the Scaffold) starts
         // under the pill instead of scrolling beneath it. Glass mode floats
         // the same bar over the list instead (see chatTopBar above).
-        topBar = { if (glassHaze == null) chatTopBar() },
+        topBar = { if (glassBackdropOn == null) chatTopBar() },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         // [T-android-scroll-fab-content-inset] The chat pane's own width, used
@@ -3800,7 +3799,7 @@ fun ChatScreen(
                 .glassBackdrop()
                 .onGloballyPositioned { chatPaneWidthPx = it.size.width },
         ) {
-        if (glassHaze != null) {
+        if (glassBackdropOn != null) {
             // C16 glass: the floating bar. The list's top contentPadding below
             // grows by this bar's measured height so the first message can
             // scroll out from under the blur.

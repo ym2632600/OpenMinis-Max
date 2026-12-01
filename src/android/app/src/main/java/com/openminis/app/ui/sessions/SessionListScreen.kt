@@ -192,12 +192,11 @@ import com.openminis.app.data.db.ChatSessionEntity
 import com.openminis.app.data.db.FolderEntity
 import androidx.compose.material3.TopAppBarDefaults
 import com.openminis.app.ui.theme.ChatColors
-import com.openminis.app.ui.theme.LocalHazeState
+import com.openminis.app.ui.theme.LocalGlassBackdrop
 import com.openminis.app.ui.theme.glassBackdrop
 import com.openminis.app.ui.theme.glassBarStyle
 import com.openminis.app.ui.theme.glassBar
 import com.openminis.app.ui.theme.glassPillFrame
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import com.openminis.app.ui.theme.minisFabColor
 import com.openminis.app.data.repository.ChatRepository
 import com.openminis.app.data.repository.ProviderRepository
@@ -608,7 +607,7 @@ private fun relativeDate(context: Context, timestamp: Long): String {
     return "$month/$day"
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalHazeMaterialsApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun SessionListScreen(
     chatRepository: ChatRepository,
@@ -989,7 +988,7 @@ fun SessionListScreen(
     // C16 glass: the home top bar is hoisted so glass mode can float it over
     // the session list (blurred via glassBar) instead of the Scaffold docking
     // it. With glass off it is passed to the Scaffold's topBar slot unchanged.
-    val glassHaze = LocalHazeState.current
+    val glassBackdropOn = LocalGlassBackdrop.current
     val sessionsGlassBarStyle = glassBarStyle(containerColor = MaterialTheme.colorScheme.background)
     var sessionsGlassBarHeight by remember { mutableIntStateOf(0) }
     val sessionsGlassDensity = LocalDensity.current
@@ -1158,16 +1157,16 @@ fun SessionListScreen(
                     }
                 },
                 // D9: the glass capsule applies the status-bar inset outside its shape.
-                windowInsets = if (glassHaze != null) WindowInsets(0, 0, 0, 0) else TopAppBarDefaults.windowInsets,
+                windowInsets = if (glassBackdropOn != null) WindowInsets(0, 0, 0, 0) else TopAppBarDefaults.windowInsets,
                 colors = TopAppBarDefaults.topAppBarColors(
-                    // C16 glass: the floating bar is transparent so the haze
+                    // C16 glass: the floating bar is transparent so the glass surface
                     // blur + tint behind it is the visible surface.
-                    containerColor = if (glassHaze != null) Color.Transparent else MaterialTheme.colorScheme.surface,
+                    containerColor = if (glassBackdropOn != null) Color.Transparent else MaterialTheme.colorScheme.surface,
                 ),
             )
     }
     Scaffold(
-        topBar = { if (glassHaze == null) sessionsTopBar() },
+        topBar = { if (glassBackdropOn == null) sessionsTopBar() },
         // No default FAB — we draw dual FABs manually at bottom
     ) { padding ->
         Box(
@@ -1176,7 +1175,7 @@ fun SessionListScreen(
                 .padding(padding)
                 .glassBackdrop(),
         ) {
-            if (glassHaze != null) {
+            if (glassBackdropOn != null) {
                 // C16 glass: the floating bar; the list's top contentPadding
                 // below keeps content reachable under it.
                 androidx.compose.runtime.CompositionLocalProvider(

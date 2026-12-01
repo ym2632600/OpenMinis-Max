@@ -56,11 +56,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.openminis.app.i18n.uppercaseForDisplay
-import com.openminis.app.ui.theme.LocalHazeState
+import com.openminis.app.ui.theme.LocalGlassBackdrop
 import com.openminis.app.ui.theme.glassBackdrop
 import com.openminis.app.ui.theme.glassBar
 import com.openminis.app.ui.theme.glassBarStyle
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 
 /**
  * Shared primitives for settings pages. Grouped-card layout (iOS inset-grouped style).
@@ -74,7 +73,7 @@ import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 
 // ─── Scaffold ──────────────────────────────────────────────────────────────────
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalHazeMaterialsApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScaffold(
     title: String,
@@ -116,8 +115,8 @@ fun SettingsScaffold(
         }
     }
 
-    val glassHaze = LocalHazeState.current
-    if (glassHaze != null) {
+    val glassBackdropOn = LocalGlassBackdrop.current
+    if (glassBackdropOn != null) {
         // C16 glass layout: the bars FLOAT over the content, which scrolls
         // beneath them and is captured (glassBackdrop) as the backdrop their
         // blur (glassBar) samples - the frosted read the flat translucent

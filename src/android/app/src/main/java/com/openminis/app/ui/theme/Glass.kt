@@ -1,47 +1,86 @@
 package com.openminis.app.ui.theme
 
-import androidx.compose.runtime.Composable
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.animation.core.animateDpAsState
+import android.graphics.RenderEffect as PlatformRenderEffect
+import android.graphics.RuntimeShader
+import android.graphics.Shader
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.hazeSource
 
 /**
- * C16 glass theme plumbing, backed by the Haze library (dev.chrisbanes.haze,
- * the standard backdrop-blur library for Compose).
+ * Liquid Glass (Apple's material, WWDC25 "Meet Liquid Glass" + HIG Materials),
+ * built from scratch for Compose with no library. One optical surface, not a
+ * stack of effects:
+ *  - lensing: the edge band bends and concentrates the light behind it;
+ *  - adaptive: the amount of luminosity shift follows what is behind the glass
+ *    (more content contrast = more shift), so it stays as clear as legibility allows;
+ *  - highlights: a lit rim that follows the silhouette, brighter toward the light;
+ *  - scroll edge effect: content dissolves into the background as it nears the
+ *    top, so titles stay clear (applied in [glassBackdrop]);
+ *  - used only for the floating navigation/control layer, never for content.
  *
- * [MinisTheme] provides a shared [HazeState] only while Settings > Appearance
- * > Glass is not Off; everywhere else this local is null and both modifiers
- * below are exact no-ops, so the default theme's layout and drawing are
- * untouched.
+ * Android 13+ (AGSL RuntimeShader) gets the full surface. Android 12 gets blur
+ * plus a thicker neutral surface, below 12 an opaque thin surface: the same idea
+ * as Apple's "reduce transparency" fallback, because the platform cannot do more.
  *
- * With Haze the bars float over the scrolling content and blur it for real
- * on API 31+; older devices draw the style's translucent tint instead, which
- * reads the same way minus the blur.
+ * [MinisTheme] provides a [GlassBackdrop] only while Settings > Appearance >
+ * Glass is not Off; everywhere else this local is null and the modifiers below
+ * are exact no-ops, so the default theme's layout and drawing are untouched.
  */
-val LocalHazeState = compositionLocalOf<HazeState?> { null }
+class GlassBackdrop(val layer: GraphicsLayer) {
+    /** Window position of the captured subtree, so each glass surface can sample its own patch. */
+    var origin by mutableStateOf(Offset.Zero)
+}
+
+val LocalGlassBackdrop = compositionLocalOf<GlassBackdrop?> { null }
+
+@Composable
+fun rememberGlassBackdrop(): GlassBackdrop {
+    val layer = rememberGraphicsLayer()
+    return remember(layer) { GlassBackdrop(layer) }
+}
 
 /**
  * Glass intensity, mirroring the upstream beta's four levels (Off / Subtle /
@@ -64,101 +103,253 @@ val LocalGlassLevel = compositionLocalOf { GlassLevel.OFF }
 
 private const val GLASS_LEVEL_EASE_MS = 220
 
-/** Captures this subtree as the backdrop that [glassBar] bars sample. */
-fun Modifier.glassBackdrop(): Modifier = composed {
-    val s = LocalHazeState.current
-    if (s != null) hazeSource(state = s) else this
-}
+/** Per-level look of the glass surface; all values neutral (no hue, no gradient). */
+@Immutable
+class GlassStyle(
+    val base: Color,
+    val blurDp: Float,
+    val bevelDp: Float,
+    val strength: Float,
+    val veil: Float,
+)
 
-/** True inside a [glassPillFrame]: the bar is a capsule, so [glassBar] skips its straight lower hairline. */
+/** True inside a [glassPillFrame]: the bar is a capsule (rounded), otherwise a rectangle. */
 val LocalGlassPill = compositionLocalOf { false }
 
-/** Corner radius of the floating glass capsule (60fps liquid-glass references, GLASS_SPEC D9). */
+/** Corner radius of the floating glass capsule. */
 private val GlassPillRadius = 28.dp
 
+/** Blur padding around the sampled patch so edge pixels blur against real content, not a clamp. */
+private val GlassSamplePad = 28.dp
+
 /**
- * D9: turns a full-width glass bar into an inset floating capsule. Order matters:
- * status-bar inset and side inset first (outside the shape), then a neutral soft
- * shadow drawn only outside the shape, the clip, and a closed hairline rim.
- * A light top line was tried and removed: it showed as a stray band in the CI
- * screenshot. Nothing animates and nothing is tinted: no hue, no gradient.
+ * Captures this subtree as the backdrop [glassBar] surfaces sample, and applies
+ * Apple's scroll edge effect: content softly dissolves into the background at
+ * the top so a floating bar and its title stay clear.
+ */
+fun Modifier.glassBackdrop(): Modifier = composed {
+    val b = LocalGlassBackdrop.current
+    if (b == null) this else {
+        val bg = androidx.compose.material3.MaterialTheme.colorScheme.background
+        val fadePx = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toFloat() + 84.dp.toPx() }
+        this
+            .onGloballyPositioned { b.origin = it.positionInRoot() }
+            .drawWithContent {
+                b.layer.record(this, layoutDirection, IntSize(size.width.toInt(), size.height.toInt())) {
+                    this@drawWithContent.drawContent()
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(bg.copy(alpha = 0.90f), bg.copy(alpha = 0f)),
+                            startY = 0f,
+                            endY = fadePx,
+                        ),
+                        size = Size(size.width, fadePx),
+                    )
+                }
+                drawLayer(b.layer)
+            }
+    }
+}
+
+/**
+ * Turns a full-width glass bar into an inset floating capsule: status-bar and
+ * side inset first (outside the shape), a soft neutral shadow drawn only outside
+ * the shape, then the clip. The rim is part of the glass surface itself.
  * Symmetric in LTR and RTL.
  */
 fun Modifier.glassPillFrame(): Modifier = composed {
     val shape = RoundedCornerShape(GlassPillRadius)
     val dark = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val rim = androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
     this
         .statusBarsPadding()
         .padding(horizontal = 12.dp, vertical = 6.dp)
         .drawBehind {
-            // Soft neutral shadow drawn only OUTSIDE the capsule, so a translucent
-            // glass fill never shows a shadow through itself.
             val r = GlassPillRadius.toPx()
-            val outline = androidx.compose.ui.graphics.Path().apply {
-                addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, size.width, size.height, r, r))
+            val outline = Path().apply {
+                addRoundRect(RoundRect(0f, 0f, size.width, size.height, r, r))
             }
-            clipPath(outline, androidx.compose.ui.graphics.ClipOp.Difference) {
+            clipPath(outline, ClipOp.Difference) {
                 drawIntoCanvas { canvas ->
                     val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                         color = android.graphics.Color.TRANSPARENT
-                        setShadowLayer(8.dp.toPx(), 0f, 2.dp.toPx(), Color.Black.copy(alpha = if (dark) 0.35f else 0.14f).toArgb())
+                        setShadowLayer(12.dp.toPx(), 0f, 3.dp.toPx(), Color.Black.copy(alpha = if (dark) 0.38f else 0.16f).toArgb())
                     }
                     canvas.nativeCanvas.drawRoundRect(0f, 0f, size.width, size.height, r, r, paint)
                 }
             }
         }
         .clip(shape)
-        .border(0.5.dp, rim, shape)
 }
 
-/** Draws the frosted blur + tint of [style] behind a bar floating over a [glassBackdrop]. */
-fun Modifier.glassBar(style: HazeStyle): Modifier = composed {
-    val s = LocalHazeState.current
-    if (s != null) {
-        // Hairline lower edge so the floating bar reads as a separate layer
-        // (the 60fps liquid-glass reference). Neutral: the theme's own text
-        // colour at low alpha, so it works in light and dark. Haze has no
-        // border option, so it is drawn here; flat when glass is off.
-        val edge = androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
-        val pill = LocalGlassPill.current
-        hazeEffect(state = s, style = style).drawBehind {
-            if (!pill) {
-                val y = size.height - 0.5.dp.toPx()
-                drawLine(edge, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
-            }
-        }
-    } else this
+/** Holds the last built effect so it is rebuilt only when its inputs change. */
+private class GlassEffectCache {
+    var key: List<Any>? = null
+    var effect: androidx.compose.ui.graphics.RenderEffect? = null
 }
 
 /**
- * The bar style for the active [LocalGlassLevel]: per-level blur radius and
- * tint alpha over [containerColor]. Standard reproduces the look the single
- * glass toggle always had (HazeMaterials.thin: 24dp blur, 0.60/0.65 tint);
- * Subtle halves the blur and lifts the tint; Strong pushes the blur past the
- * beta's largest radius (30dp) with a heavier tint so text stays readable.
+ * The liquid glass surface: samples the patch of the [glassBackdrop] behind this
+ * bar into its own layer and renders it through the glass effect. Exact no-op
+ * without a backdrop (glass Off).
+ */
+fun Modifier.glassBar(style: GlassStyle): Modifier = composed {
+    val b = LocalGlassBackdrop.current
+    if (b == null) this else {
+        val pill = LocalGlassPill.current
+        var pos by remember { mutableStateOf(Offset.Zero) }
+        val layer = rememberGraphicsLayer()
+        val cache = remember { GlassEffectCache() }
+        val rimColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+        this
+            .onGloballyPositioned { pos = it.positionInRoot() }
+            .drawWithContent {
+                val w = size.width.toInt()
+                val h = size.height.toInt()
+                val padPx = GlassSamplePad.toPx()
+                val pad = padPx.toInt()
+                val radius = if (pill) GlassPillRadius.toPx() else 0f
+                val sdk = Build.VERSION.SDK_INT
+                if (sdk >= 31) {
+                    layer.record(this, layoutDirection, IntSize(w + 2 * pad, h + 2 * pad)) {
+                        translate(pad - (pos.x - b.origin.x), pad - (pos.y - b.origin.y)) { drawLayer(b.layer) }
+                    }
+                    val key = listOf(w, h, pad, radius, style.base, style.blurDp, style.bevelDp, style.strength, style.veil, sdk >= 33)
+                    if (cache.key != key) {
+                        val blurPx = style.blurDp.dp.toPx()
+                        cache.effect = if (sdk >= 33) {
+                            buildLiquidEffect(style, w, h, pad, radius, blurPx, this)
+                        } else {
+                            PlatformRenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP).asComposeRenderEffect()
+                        }
+                        cache.key = key
+                    }
+                    layer.renderEffect = cache.effect
+                }
+                val outline = Path().apply {
+                    addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(radius)))
+                }
+                clipPath(outline) {
+                    if (sdk >= 31) {
+                        translate(-padPx, -padPx) { drawLayer(layer) }
+                    }
+                    if (sdk < 33) {
+                        // No shader on this OS: Apple's reduce-transparency analogue, a thicker neutral surface.
+                        drawRect(style.base.copy(alpha = if (sdk >= 31) 0.60f else 0.94f))
+                    }
+                }
+                if (sdk < 33) {
+                    drawPath(outline, rimColor, style = androidx.compose.ui.graphics.drawscope.Stroke(0.5.dp.toPx()))
+                }
+                drawContent()
+            }
+    }
+}
+
+@RequiresApi(33)
+private fun buildLiquidEffect(
+    style: GlassStyle,
+    w: Int,
+    h: Int,
+    pad: Int,
+    radius: Float,
+    blurPx: Float,
+    density: androidx.compose.ui.unit.Density,
+): androidx.compose.ui.graphics.RenderEffect {
+    val shader = RuntimeShader(LIQUID_GLASS_AGSL)
+    val bevel = minOf(with(density) { style.bevelDp.dp.toPx() }, minOf(w, h) * 0.5f)
+    shader.setFloatUniform("size", w.toFloat(), h.toFloat())
+    shader.setFloatUniform("pad", pad.toFloat())
+    shader.setFloatUniform("radius", radius)
+    shader.setFloatUniform("bevel", bevel)
+    shader.setFloatUniform("strength", style.strength)
+    shader.setFloatUniform("veil", style.veil)
+    shader.setFloatUniform("base", style.base.red, style.base.green, style.base.blue)
+    shader.setFloatUniform("dark", if (style.base.luminance() < 0.5f) 1f else 0f)
+    shader.setFloatUniform("lightDir", -0.70f, -0.70f)
+    val blur = PlatformRenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP)
+    val lens = PlatformRenderEffect.createRuntimeShaderEffect(shader, "content")
+    // The blur runs first (inner), the lens then bends the blurred light.
+    return PlatformRenderEffect.createChainEffect(lens, blur).asComposeRenderEffect()
+}
+
+/**
+ * Liquid glass in AGSL. Neutral: it only moves light that is already there and
+ * adds white/black highlights, never a hue. Edge band bends the sampled point
+ * inward (lensing); the veil pulls toward the theme background in proportion to
+ * the content contrast behind (adaptive luminosity); a thin hairline plus a
+ * light-facing specular ring define the silhouette.
+ */
+private const val LIQUID_GLASS_AGSL = """
+uniform shader content;
+uniform float2 size;
+uniform float pad;
+uniform float radius;
+uniform float bevel;
+uniform float strength;
+uniform float veil;
+uniform float3 base;
+uniform float dark;
+uniform float2 lightDir;
+
+float sdRR(float2 p, float2 b, float r) {
+    float2 q = abs(p) - b + float2(r);
+    return min(max(q.x, q.y), 0.0) + length(max(q, float2(0.0))) - r;
+}
+
+half4 main(float2 fc) {
+    float2 hs = size * 0.5;
+    float2 p = fc - (float2(pad) + hs);
+    float d = sdRR(p, hs, radius);
+    float inner = -d;
+    float2 g = float2(
+        sdRR(p + float2(1.0, 0.0), hs, radius) - sdRR(p - float2(1.0, 0.0), hs, radius),
+        sdRR(p + float2(0.0, 1.0), hs, radius) - sdRR(p - float2(0.0, 1.0), hs, radius));
+    float2 n = g / max(length(g), 0.0001);
+
+    float t = clamp(1.0 - inner / bevel, 0.0, 1.0);
+    float bend = smoothstep(0.0, 1.0, t);
+    bend = bend * bend;
+    float2 src = fc - n * bend * bevel * 0.9 * strength;
+    half4 c = content.eval(src);
+
+    float luma = dot(c.rgb, half3(0.299, 0.587, 0.114));
+    float baseLuma = dot(base, float3(0.299, 0.587, 0.114));
+    float contrast = abs(luma - baseLuma);
+    float v = clamp(veil * (0.45 + contrast * 1.2), 0.0, 0.85);
+    c.rgb = mix(c.rgb, half3(base), half(v));
+
+    float facing = 0.5 + 0.5 * dot(n, normalize(lightDir));
+    float spec = pow(facing, 3.0) + 0.35 * pow(1.0 - facing, 3.0);
+    float hair = 1.0 - smoothstep(0.0, 1.1, inner);
+    float ring = smoothstep(0.0, 1.0, inner) * (1.0 - smoothstep(1.0, 3.2, inner));
+    float lift = bend * (dark > 0.5 ? 0.06 : 0.035);
+    if (dark > 0.5) {
+        c.rgb += half3(half(hair * 0.16 + ring * spec * 0.55 + lift));
+    } else {
+        c.rgb *= half(1.0 - hair * 0.12);
+        c.rgb += half3(half(ring * spec * 0.85 + lift));
+    }
+    c.rgb = clamp(c.rgb, half3(0.0), half3(1.0));
+    return c;
+}
+"""
+
+/**
+ * The glass style for the active [LocalGlassLevel], over [containerColor]
+ * (the theme background): per-level blur, lens depth, lens strength and
+ * adaptive veil. Switching level eases the values instead of snapping.
  */
 @Composable
-fun glassBarStyle(containerColor: Color): HazeStyle {
-    val light = containerColor.luminance() >= 0.5f
-    val (targetRadius, targetAlpha) = when (LocalGlassLevel.current) {
-        GlassLevel.SUBTLE -> 12.dp to if (light) 0.50f else 0.60f
-        GlassLevel.STRONG -> 32.dp to if (light) 0.72f else 0.78f
-        else -> 24.dp to if (light) 0.60f else 0.65f
+fun glassBarStyle(containerColor: Color): GlassStyle {
+    val (blur, bevel, strength, veil) = when (LocalGlassLevel.current) {
+        GlassLevel.SUBTLE -> listOf(3f, 18f, 0.55f, 0.16f)
+        GlassLevel.STRONG -> listOf(16f, 26f, 1.0f, 0.38f)
+        else -> listOf(8f, 22f, 0.8f, 0.26f)
     }
-    // Switching level eases the blur and tint instead of snapping. The first
-    // composition starts at the target, so nothing animates on screen entry.
-    val radius by animateDpAsState(targetRadius, tween(GLASS_LEVEL_EASE_MS), label = "glassBlur")
-    val alpha by animateFloatAsState(targetAlpha, tween(GLASS_LEVEL_EASE_MS), label = "glassTint")
-    return HazeStyle(
-        blurRadius = radius,
-        backgroundColor = containerColor,
-        tint = HazeTint(containerColor.copy(alpha = alpha)),
-        // When the platform cannot blur (API < 31, software rendering such as the CI
-        // emulator, some power modes) Haze draws only this tint. It used to be
-        // unset, so the bar was fully see-through and message text ran crisp
-        // across the capsule (seen in the 3c5e203 CI screenshots). A frosted,
-        // nearly opaque neutral fill keeps the bar legible without a blur.
-        fallbackTint = HazeTint(containerColor.copy(alpha = if (light) 0.94f else 0.92f)),
-    )
+    val ease = tween<Float>(GLASS_LEVEL_EASE_MS)
+    val blurA by animateFloatAsState(blur, ease, label = "glassBlur")
+    val bevelA by animateFloatAsState(bevel, ease, label = "glassBevel")
+    val strengthA by animateFloatAsState(strength, ease, label = "glassLens")
+    val veilA by animateFloatAsState(veil, ease, label = "glassVeil")
+    return GlassStyle(containerColor, blurA, bevelA, strengthA, veilA)
 }

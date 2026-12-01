@@ -151,7 +151,7 @@ class ScheduledPillModelTest {
         // topBar slot renders the same Column. The pill still mounts directly
         // under the app bar inside it.
         assertTrue(screen.contains("val chatTopBar: @Composable () -> Unit = {\n        Column {"))
-        assertTrue(screen.contains("topBar = { if (glassHaze == null) chatTopBar() }"))
+        assertTrue(screen.contains("topBar = { if (glassBackdropOn == null) chatTopBar() }"))
         assertTrue(screen.contains("            ScheduledTaskPill(currentSessionId = { viewModel.currentSessionId })\n        }\n    }"))
         val pill = ProductionSources.read("ui/chat/ScheduledTaskPill.kt")
         assertTrue(pill.contains("manager.disableAllCreatedBy(sessionId, \"user cancelled all from the timer pill\")"))
