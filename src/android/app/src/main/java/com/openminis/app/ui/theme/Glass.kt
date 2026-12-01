@@ -1,6 +1,14 @@
 package com.openminis.app.ui.theme
 
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -61,6 +69,51 @@ fun Modifier.glassBackdrop(): Modifier = composed {
     if (s != null) hazeSource(state = s) else this
 }
 
+/** True inside a [glassPillFrame]: the bar is a capsule, so [glassBar] skips its straight lower hairline. */
+val LocalGlassPill = compositionLocalOf { false }
+
+/** Corner radius of the floating glass capsule (60fps liquid-glass references, GLASS_SPEC D9). */
+private val GlassPillRadius = 28.dp
+
+/**
+ * D9: turns a full-width glass bar into an inset floating capsule. Order matters:
+ * status-bar inset and side inset first (outside the shape), then a neutral soft
+ * shadow, the clip, and a closed hairline rim. In light mode a static light line
+ * along the top inner edge adds the lifted look. Nothing animates and nothing is
+ * tinted: no hue, no gradient. Symmetric in LTR and RTL.
+ */
+fun Modifier.glassPillFrame(): Modifier = composed {
+    val shape = RoundedCornerShape(GlassPillRadius)
+    val dark = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val rim = androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+    this
+        .statusBarsPadding()
+        .padding(horizontal = 12.dp, vertical = 6.dp)
+        .shadow(
+            elevation = 8.dp,
+            shape = shape,
+            ambientColor = Color.Black.copy(alpha = 0.10f),
+            spotColor = Color.Black.copy(alpha = 0.12f),
+        )
+        .clip(shape)
+        .border(0.5.dp, rim, shape)
+        .drawWithContent {
+            drawContent()
+            if (!dark) {
+                val r = GlassPillRadius.toPx()
+                clipRect(0f, 0f, size.width, size.height * 0.35f) {
+                    drawRoundRect(
+                        color = Color.White.copy(alpha = 0.25f),
+                        topLeft = Offset(1.dp.toPx(), 1.dp.toPx()),
+                        size = androidx.compose.ui.geometry.Size(size.width - 2.dp.toPx(), size.height - 2.dp.toPx()),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(r - 1.dp.toPx()),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()),
+                    )
+                }
+            }
+        }
+}
+
 /** Draws the frosted blur + tint of [style] behind a bar floating over a [glassBackdrop]. */
 fun Modifier.glassBar(style: HazeStyle): Modifier = composed {
     val s = LocalHazeState.current
@@ -70,9 +123,12 @@ fun Modifier.glassBar(style: HazeStyle): Modifier = composed {
         // colour at low alpha, so it works in light and dark. Haze has no
         // border option, so it is drawn here; flat when glass is off.
         val edge = androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+        val pill = LocalGlassPill.current
         hazeEffect(state = s, style = style).drawBehind {
-            val y = size.height - 0.5.dp.toPx()
-            drawLine(edge, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+            if (!pill) {
+                val y = size.height - 0.5.dp.toPx()
+                drawLine(edge, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+            }
         }
     } else this
 }

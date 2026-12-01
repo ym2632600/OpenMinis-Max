@@ -196,6 +196,7 @@ import com.openminis.app.ui.theme.LocalHazeState
 import com.openminis.app.ui.theme.glassBackdrop
 import com.openminis.app.ui.theme.glassBarStyle
 import com.openminis.app.ui.theme.glassBar
+import com.openminis.app.ui.theme.glassPillFrame
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import com.openminis.app.ui.theme.minisFabColor
 import com.openminis.app.data.repository.ChatRepository
@@ -1156,6 +1157,8 @@ fun SessionListScreen(
                         }
                     }
                 },
+                // D9: the glass capsule applies the status-bar inset outside its shape.
+                windowInsets = if (glassHaze != null) WindowInsets(0, 0, 0, 0) else TopAppBarDefaults.windowInsets,
                 colors = TopAppBarDefaults.topAppBarColors(
                     // C16 glass: the floating bar is transparent so the haze
                     // blur + tint behind it is the visible surface.
@@ -1176,13 +1179,18 @@ fun SessionListScreen(
             if (glassHaze != null) {
                 // C16 glass: the floating bar; the list's top contentPadding
                 // below keeps content reachable under it.
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.openminis.app.ui.theme.LocalGlassPill provides true,
+                ) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .zIndex(1f)
                         .onGloballyPositioned { sessionsGlassBarHeight = it.size.height }
+                        .glassPillFrame()
                         .glassBar(sessionsGlassBarStyle),
                 ) { sessionsTopBar() }
+                }
             }
             // Main content — render an empty frame until the first DB
             // emission lands. Otherwise `sessions.isEmpty()` reads true for

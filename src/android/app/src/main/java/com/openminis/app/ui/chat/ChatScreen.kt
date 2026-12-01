@@ -311,6 +311,7 @@ import com.openminis.app.ui.theme.LocalHazeState
 import com.openminis.app.ui.theme.glassBackdrop
 import com.openminis.app.ui.theme.glassBarStyle
 import com.openminis.app.ui.theme.glassBar
+import com.openminis.app.ui.theme.glassPillFrame
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import com.openminis.app.ui.components.MinisTextButton
 import com.openminis.app.ui.components.safeLaunchPicker
@@ -3748,7 +3749,8 @@ fun ChatScreen(
                         }
                     }
                 },
-                windowInsets = WindowInsets.statusBars,
+                // D9: the glass capsule applies the status-bar inset outside its shape.
+                windowInsets = if (glassHaze != null) WindowInsets(0, 0, 0, 0) else WindowInsets.statusBars,
                 colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
                     // C16 glass: the floating bar is transparent so the haze
                     // blur + tint behind it is the visible surface.
@@ -3802,13 +3804,18 @@ fun ChatScreen(
             // C16 glass: the floating bar. The list's top contentPadding below
             // grows by this bar's measured height so the first message can
             // scroll out from under the blur.
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.openminis.app.ui.theme.LocalGlassPill provides true,
+            ) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .zIndex(1f)
                     .onGloballyPositioned { chatGlassBarHeight = it.size.height }
+                    .glassPillFrame()
                     .glassBar(chatGlassBarStyle),
             ) { chatTopBar() }
+            }
         }
         Column(
             modifier = Modifier.fillMaxSize(),
