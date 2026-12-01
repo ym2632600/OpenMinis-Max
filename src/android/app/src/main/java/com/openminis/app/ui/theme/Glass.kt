@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -237,7 +238,7 @@ fun Modifier.glassBar(style: GlassStyle): Modifier = composed {
                 if (sdk >= 31) clipPath(outline) {
                     clipRect(0f, 0f, size.width / 2f, size.height) {
                         drawRect(Color.White)
-                        androidx.compose.ui.graphics.drawscope.scale(0.17f, 0.17f, Offset.Zero) { drawLayer(b.layer) }
+                        scale(0.17f, 0.17f, Offset.Zero) { drawLayer(b.layer) }
                     }
                 }
                 clipPath(outline) {
