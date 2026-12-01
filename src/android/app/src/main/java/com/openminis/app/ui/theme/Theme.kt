@@ -8,7 +8,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import android.app.Activity
-import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.ColorDrawable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -209,14 +209,9 @@ fun MinisTheme(
     SideEffect {
         (context as? Activity)?.window?.setBackgroundDrawable(
             if (glassEffect) {
-                GradientDrawable(
-                    GradientDrawable.Orientation.TL_BR,
-                    if (darkTheme) {
-                        intArrayOf(0xFF101114.toInt(), 0xFF1D1E23.toInt(), 0xFF0C0D0F.toInt())
-                    } else {
-                        intArrayOf(0xFFF5F6F8.toInt(), 0xFFE6E8EC.toInt(), 0xFFF1F2F4.toInt())
-                    },
-                )
+                // One flat colour, no gradient: the 60fps reference shows
+                // glass over plain surfaces, with colour only from content.
+                ColorDrawable(if (darkTheme) 0xFF101114.toInt() else 0xFFF3F4F6.toInt())
             } else {
                 null
             },
