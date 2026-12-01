@@ -117,10 +117,12 @@ class SoulIconTest {
         assertTrue(names.contains("TOO_LARGE"))
     }
 
-    /** Rounded, not circular — a circle eats the corners at 18dp. */
+    /** D8: the avatar is a circle (fraction 0.5), drawn through the one shared SoulIconGlyph. */
     @Test
-    fun `corner radius matches the ios app-icon proportion`() {
-        assertEquals(0.22f, SoulIcon.CORNER_RADIUS_FRACTION, 0.0001f)
+    fun `avatar corner radius is a circle and the shared renderer reads the constant`() {
+        assertEquals(0.5f, SoulIcon.CORNER_RADIUS_FRACTION, 0.0001f)
+        val src = com.openminis.app.ProductionSources.read("ui/settings/SoulSettingsScreen.kt")
+        assertTrue(src.contains("sizeDp * SoulIcon.CORNER_RADIUS_FRACTION"))
     }
 
     /** The cap must match iOS, since the value syncs between platforms. */

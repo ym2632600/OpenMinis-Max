@@ -524,8 +524,7 @@ internal fun SoulIconGlyph(
 ) {
     val bitmap = remember(icon) { SoulIcon.decode(icon) }
     when {
-        // Rounded rectangle, NOT a circle: at 18dp in the chat header a circle
-        // eats the corners of a small avatar. Clipping here is also what makes
+        // Round (D8, SoulIcon.CORNER_RADIUS_FRACTION = 0.5). Clipping here is also what makes
         // an opaque image acceptable at all — the refusal that used to guard
         // against "opaque rectangle reads as a broken tile" was a presentation
         // concern, and this is the presentation fix.

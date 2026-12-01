@@ -54,13 +54,15 @@ object SoulIcon {
         DATA_URI_PREFIX + Base64.encodeToString(png, Base64.NO_WRAP)
 
     /**
-     * Corner radius as a fraction of the icon's edge, matching iOS.
+     * Corner radius as a fraction of the icon's edge. 0.5 is a circle.
      *
-     * Rounded, deliberately NOT a circle: at 18dp in the chat header a circle
-     * eats the corners of a small avatar. 22% is the platform app-icon
-     * proportion.
+     * D8 (owner approved Dec 1, 2026): the avatar is round, as in the upstream
+     * beta. The earlier 0.22 rounded square existed because a circle eats the
+     * corners of an image at 18 dp; the crop step after picking lets the user
+     * frame the image, which removes that reason. Every surface draws through
+     * SoulIconGlyph, which reads this one constant.
      */
-    const val CORNER_RADIUS_FRACTION = 0.22f
+    const val CORNER_RADIUS_FRACTION = 0.5f
 
     /** Why a picked image was refused. */
     enum class Rejection { UNREADABLE, TOO_LARGE }
