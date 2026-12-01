@@ -154,5 +154,11 @@ fun glassBarStyle(containerColor: Color): HazeStyle {
         blurRadius = radius,
         backgroundColor = containerColor,
         tint = HazeTint(containerColor.copy(alpha = alpha)),
+        // When the platform cannot blur (API < 31, software rendering such as the CI
+        // emulator, some power modes) Haze draws only this tint. It used to be
+        // unset, so the bar was fully see-through and message text ran crisp
+        // across the capsule (seen in the 3c5e203 CI screenshots). A frosted,
+        // nearly opaque neutral fill keeps the bar legible without a blur.
+        fallbackTint = HazeTint(containerColor.copy(alpha = if (light) 0.94f else 0.92f)),
     )
 }
