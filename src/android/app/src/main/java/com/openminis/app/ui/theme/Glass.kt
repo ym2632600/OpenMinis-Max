@@ -150,6 +150,7 @@ fun Modifier.glassBackdrop(): Modifier = composed {
                 b.layer.record(this, layoutDirection, IntSize(size.width.toInt(), size.height.toInt())) {
                     this@drawWithContent.drawContent()
                     drawRect(brush = edge, size = Size(size.width, fadePx))
+                    drawRect(Color.Magenta, size = Size(400f, 400f)) // TEMP marker
                 }
             }
     }
@@ -253,14 +254,13 @@ fun Modifier.glassBar(style: GlassStyle): Modifier = composed {
                     val q = size.width / 4f
                     clipPath(outline) {
                         clipRect(0f, 0f, q, size.height) {
-                            drawRect(style.base)
-                            translate(ox - pad, oy - pad) { drawLayer(b.layer) }
+                            drawLayer(b.layer) // untranslated: marker at bar top-left if layer works
                         }
                         clipRect(q, 0f, 2 * q, size.height) {
-                            translate(-padPx, -padPx) { drawLayer(dbgRaw) }
+                            translate(ox - pad, oy - pad) { drawLayer(b.layer) }
                         }
                         clipRect(2 * q, 0f, 3 * q, size.height) {
-                            translate(-padPx, -padPx) { drawLayer(dbgBlur) }
+                            translate(-pos.x, -pos.y) { drawLayer(b.layer) }
                         }
                         clipRect(3 * q, 0f, size.width, size.height) {
                             translate(-padPx, -padPx) { drawLayer(layer) }
