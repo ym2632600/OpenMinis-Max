@@ -129,11 +129,12 @@ fun SettingsScaffold(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .glassBackdrop()
                 .background(MaterialTheme.colorScheme.background),
         ) {
             val glassMod = Modifier
                 .fillMaxSize()
+                // Liquid glass samples this subtree only (the bars are siblings).
+                .glassBackdrop()
                 .padding(
                     top = with(density) { topBarHeight.toDp() },
                     bottom = with(density) { bottomBarHeight.toDp() },

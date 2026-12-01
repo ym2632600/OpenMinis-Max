@@ -211,6 +211,8 @@ fun Modifier.glassBar(style: GlassStyle): Modifier = composed {
                 val sdk = Build.VERSION.SDK_INT
                 if (sdk >= 31) {
                     layer.record(this, layoutDirection, IntSize(w + 2 * pad, h + 2 * pad)) {
+                        // Opaque theme base under the sampled patch, so gaps in the content never read as holes.
+                        drawRect(style.base)
                         translate(pad - (pos.x - b.origin.x), pad - (pos.y - b.origin.y)) { drawLayer(b.layer) }
                     }
                     val key = listOf(w, h, pad, radius, style.base, style.blurDp, style.bevelDp, style.strength, style.veil, sdk >= 33)

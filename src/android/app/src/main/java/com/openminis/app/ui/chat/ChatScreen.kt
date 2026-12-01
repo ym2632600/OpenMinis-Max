@@ -3796,7 +3796,6 @@ fun ChatScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .imePadding()
-                .glassBackdrop()
                 .onGloballyPositioned { chatPaneWidthPx = it.size.width },
         ) {
         if (glassBackdropOn != null) {
@@ -3817,7 +3816,8 @@ fun ChatScreen(
             }
         }
         Column(
-            modifier = Modifier.fillMaxSize(),
+            // Liquid glass samples THIS subtree only: the bar is a sibling, never inside its own backdrop.
+            modifier = Modifier.fillMaxSize().glassBackdrop(),
         ) {
             // Dismiss keyboard when the USER scrolls the messages. Gated on
             // `isUserDragging` (a real finger drag) rather than

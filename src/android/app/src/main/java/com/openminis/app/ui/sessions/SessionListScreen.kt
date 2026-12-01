@@ -1172,8 +1172,7 @@ fun SessionListScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .glassBackdrop(),
+                .padding(padding),
         ) {
             if (glassBackdropOn != null) {
                 // C16 glass: the floating bar; the list's top contentPadding
@@ -1200,6 +1199,8 @@ fun SessionListScreen(
             if (isInitialLoadComplete) Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    // Liquid glass samples this subtree only (the bar is a sibling).
+                    .glassBackdrop()
                     // C16 glass: with the bar floating, keep the search chips
                     // and onboarding clear of the blur.
                     .padding(top = with(sessionsGlassDensity) { sessionsGlassBarHeight.toDp() }),
