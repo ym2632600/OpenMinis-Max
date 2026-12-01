@@ -1670,6 +1670,7 @@
     <string name="thinking_level_xhigh">مرتفع جدًا</string>
     <string name="thinking_level_ultra">فائق</string>
     <string name="thinking_level_sheet_title">شدة التفكير</string>
+    <string name="model_picker_recent_used">المستخدم مؤخرًا</string>
     <string name="model_picker_title">اختيار النموذج</string>
     <string name="model_picker_done">تم</string>
     <string name="model_picker_search_placeholder">البحث في النماذج</string>

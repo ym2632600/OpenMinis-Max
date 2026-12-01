@@ -392,6 +392,11 @@ internal fun ModelPickerSheet(
         if (query.isEmpty()) baseSections
         else searchResult?.sections?.map { it.key to it.entries } ?: baseSections
     val truncatedSearch = searchResult?.takeIf { query.isNotEmpty() && it.truncated }
+    // D8 Recent Used: last picks that still exist, shown only for an empty search.
+    val pickerContext = androidx.compose.ui.platform.LocalContext.current
+    val recentEntries = remember(config) {
+        RecentModels.resolve(RecentModels.load(pickerContext), config.modelEntries)
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -578,6 +583,67 @@ internal fun ModelPickerSheet(
                     .fillMaxWidth()
                     .nestedScroll(pickerScrollGuard),
             ) {
+                // ── Recent Used (D8): last picked models, only without a search ──
+                if (query.isEmpty() && recentEntries.isNotEmpty()) {
+                    item(key = "__recent_used__") {
+                        Column(
+                            modifier = Modifier
+                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                                .background(
+                                    MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    RoundedCornerShape(14.dp),
+                                ),
+                        ) {
+                            Text(
+                                stringResource(R.string.model_picker_recent_used),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+                            )
+                            recentEntries.forEachIndexed { index, entry ->
+                                val instance = config.instances.firstOrNull { it.id == entry.providerInstanceId }
+                                val isSelected = activeEntryId == entry.id && selectedGroupId == null
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .clickable { RecentModels.record(pickerContext, entry.id); onSelectEntry(entry.id) }
+                                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        if (isSelected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                                        contentDescription = null,
+                                        tint = if (isSelected) Color(0xFF007AFF)
+                                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                    Spacer(Modifier.width(10.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .background(providerDotColor(instance?.providerType), CircleShape),
+                                    )
+                                    Spacer(Modifier.width(10.dp))
+                                    ProviderEntryRowText(
+                                        entry = entry,
+                                        showActiveBadge = false,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                if (index < recentEntries.size - 1) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(start = 52.dp, end = 16.dp),
+                                        thickness = 0.5.dp,
+                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(6.dp))
+                        }
+                    }
+                }
+
                 // ── Model Groups (grouped section card with embedded header) ──
                 if (filteredGroups.isNotEmpty()) {
                     // Section card: header + rows live in the same surface so
@@ -1118,7 +1184,7 @@ internal fun ModelPickerSheet(
                                                 .fillMaxWidth()
                                                 .heightIn(min = 48.dp)
                                                 .clip(RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp))
-                                                .clickable { onSelectEntry(displayEntry.id) }
+                                                .clickable { RecentModels.record(pickerContext, displayEntry.id); onSelectEntry(displayEntry.id) }
                                                 .padding(horizontal = 16.dp, vertical = 8.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
@@ -1250,7 +1316,7 @@ internal fun ModelPickerSheet(
                                                 .fillMaxWidth()
                                                 .heightIn(min = 48.dp)
                                                 .clip(rowShape)
-                                                .clickable { onSelectEntry(entry.id) }
+                                                .clickable { RecentModels.record(pickerContext, entry.id); onSelectEntry(entry.id) }
                                                 .padding(horizontal = 16.dp, vertical = 8.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
