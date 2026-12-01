@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
@@ -251,17 +252,17 @@ fun Modifier.glassBar(style: GlassStyle): Modifier = composed {
                     dbgBlur.renderEffect = PlatformRenderEffect.createBlurEffect(8.dp.toPx(), 8.dp.toPx(), Shader.TileMode.CLAMP).asComposeRenderEffect()
                     val q = size.width / 4f
                     clipPath(outline) {
-                        androidx.compose.ui.graphics.drawscope.clipRect(0f, 0f, q, size.height) {
+                        clipRect(0f, 0f, q, size.height) {
                             drawRect(style.base)
                             translate(ox - pad, oy - pad) { drawLayer(b.layer) }
                         }
-                        androidx.compose.ui.graphics.drawscope.clipRect(q, 0f, 2 * q, size.height) {
+                        clipRect(q, 0f, 2 * q, size.height) {
                             translate(-padPx, -padPx) { drawLayer(dbgRaw) }
                         }
-                        androidx.compose.ui.graphics.drawscope.clipRect(2 * q, 0f, 3 * q, size.height) {
+                        clipRect(2 * q, 0f, 3 * q, size.height) {
                             translate(-padPx, -padPx) { drawLayer(dbgBlur) }
                         }
-                        androidx.compose.ui.graphics.drawscope.clipRect(3 * q, 0f, size.width, size.height) {
+                        clipRect(3 * q, 0f, size.width, size.height) {
                             translate(-padPx, -padPx) { drawLayer(layer) }
                         }
                     }
