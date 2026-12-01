@@ -135,18 +135,21 @@ fun Modifier.glassBackdrop(): Modifier = composed {
         this
             .onGloballyPositioned { b.origin = it.positionInRoot() }
             .drawWithContent {
+                // The content is drawn straight to the screen, and recorded again into the
+                // backdrop layer. The layer is never drawn to the screen itself: a layer drawn
+                // both on screen and inside the glass layers showed nothing in the glass
+                // (CI screenshots 8b498dc), the pattern below is the one that works.
+                val edge = Brush.verticalGradient(
+                    colors = listOf(bg.copy(alpha = 0.55f), bg.copy(alpha = 0f)),
+                    startY = 0f,
+                    endY = fadePx,
+                )
+                drawContent()
+                drawRect(brush = edge, size = Size(size.width, fadePx))
                 b.layer.record(this, layoutDirection, IntSize(size.width.toInt(), size.height.toInt())) {
                     this@drawWithContent.drawContent()
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(bg.copy(alpha = 0.55f), bg.copy(alpha = 0f)),
-                            startY = 0f,
-                            endY = fadePx,
-                        ),
-                        size = Size(size.width, fadePx),
-                    )
+                    drawRect(brush = edge, size = Size(size.width, fadePx))
                 }
-                drawLayer(b.layer)
             }
     }
 }
