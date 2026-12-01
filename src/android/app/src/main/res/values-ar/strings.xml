@@ -300,6 +300,10 @@
     <string name="soul_icon_set">تعيين</string>
     <string name="soul_icon_error_title">لا يمكن استخدام هذه الصورة</string>
     <string name="soul_icon_error_unreadable">تعذّرت قراءة هذه الصورة. جرّب صورة أخرى.</string>
+    <string name="soul_icon_crop_title">اضبط الصورة الرمزية</string>
+    <string name="soul_icon_crop_hint">اسحب وقرّب بإصبعين لاختيار ما يظهر داخل الدائرة.</string>
+    <string name="soul_icon_crop_cancel">إلغاء</string>
+    <string name="soul_icon_crop_confirm">استخدام الصورة</string>
     <string name="soul_icon_error_too_large">هذه الصورة أكبر من أن تُخزَّن. جرّب صورة أبسط.</string>
     <string name="settings_env_vars">متغيرات البيئة</string>
     <string name="settings_env_vars_subtitle">متغيرات تُضاف إلى البيئة المعزولة</string>

@@ -116,6 +116,7 @@ fun SoulSettingsScreen(onBack: () -> Unit) {
     var showIconMenu by remember { mutableStateOf(false) }
     var showEmojiSheet by remember { mutableStateOf(false) }
     var iconError by remember { mutableStateOf<String?>(null) }
+    var pendingCrop by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
 
     // [T-android-soul-save-in-appbar] What was loaded from disk, kept so
     // "has the user changed anything" is a comparison rather than a flag.
@@ -137,26 +138,37 @@ fun SoulSettingsScreen(onBack: () -> Unit) {
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                val bmp = runCatching {
+            val bmp = withContext(Dispatchers.IO) {
+                runCatching {
                     context.contentResolver.openInputStream(uri)?.use {
                         BitmapFactory.decodeStream(it)
                     }
                 }.getOrNull()
-                if (bmp == null) {
-                    SoulIcon.EncodeResult.Failure(SoulIcon.Rejection.UNREADABLE)
-                } else {
-                    SoulIcon.encode(bmp)
-                }
             }
-            when (result) {
-                is SoulIcon.EncodeResult.Success -> icon = result.dataUri
-                is SoulIcon.EncodeResult.Failure -> iconError = when (result.reason) {
-                    SoulIcon.Rejection.TOO_LARGE -> iconTooLargeMsg
-                    SoulIcon.Rejection.UNREADABLE -> iconUnreadableMsg
-                }
-            }
+            // D8: framing is the user's; the chosen square then goes through the
+            // unchanged SoulIcon.encode (opaque rejection, 96px, PNG, size cap).
+            if (bmp == null) iconError = iconUnreadableMsg else pendingCrop = bmp
         }
+    }
+
+    pendingCrop?.let { src ->
+        SoulIconCropDialog(
+            bitmap = src,
+            onCancel = { pendingCrop = null },
+            onConfirm = { cropped ->
+                pendingCrop = null
+                scope.launch {
+                    val result = withContext(Dispatchers.IO) { SoulIcon.encode(cropped) }
+                    when (result) {
+                        is SoulIcon.EncodeResult.Success -> icon = result.dataUri
+                        is SoulIcon.EncodeResult.Failure -> iconError = when (result.reason) {
+                            SoulIcon.Rejection.TOO_LARGE -> iconTooLargeMsg
+                            SoulIcon.Rejection.UNREADABLE -> iconUnreadableMsg
+                        }
+                    }
+                }
+            },
+        )
     }
 
     // Initial load + (defensive) ensureExists. The Application-level call
