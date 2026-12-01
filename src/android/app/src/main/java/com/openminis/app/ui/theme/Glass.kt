@@ -74,6 +74,13 @@ import androidx.compose.ui.unit.dp
 class GlassBackdrop(val layer: GraphicsLayer) {
     /** Window position of the captured subtree, so each glass surface can sample its own patch. */
     var origin by mutableStateOf(Offset.Zero)
+
+    /**
+     * Screens that capture into this layer, newest last. The layer is shared by the whole theme,
+     * so only the newest capturing screen may record into it: a screen kept composed underneath
+     * (or leaving) would otherwise overwrite the visible screen's content.
+     */
+    val owners = androidx.compose.runtime.mutableStateListOf<Any>()
 }
 
 val LocalGlassBackdrop = compositionLocalOf<GlassBackdrop?> { null }
@@ -133,6 +140,11 @@ fun Modifier.glassBackdrop(): Modifier = composed {
     val b = LocalGlassBackdrop.current
     if (b == null) this else {
         val bg = androidx.compose.material3.MaterialTheme.colorScheme.background
+        val ownerId = remember { Any() }
+        androidx.compose.runtime.DisposableEffect(b, ownerId) {
+            b.owners.add(ownerId)
+            onDispose { b.owners.remove(ownerId) }
+        }
         val fadePx = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toFloat() + 84.dp.toPx() }
         this
             .onGloballyPositioned { b.origin = it.positionInRoot() }
@@ -146,11 +158,15 @@ fun Modifier.glassBackdrop(): Modifier = composed {
                     startY = 0f,
                     endY = fadePx,
                 )
-                b.layer.record(this, layoutDirection, IntSize(size.width.toInt(), size.height.toInt())) {
-                    this@drawWithContent.drawContent()
-                    drawRect(brush = edge, size = Size(size.width, fadePx))
+                if (b.owners.lastOrNull() == ownerId) {
+                    b.layer.record(this, layoutDirection, IntSize(size.width.toInt(), size.height.toInt())) {
+                        this@drawWithContent.drawContent()
+                        drawRect(brush = edge, size = Size(size.width, fadePx))
+                    }
+                    drawLayer(b.layer)
+                } else {
+                    drawContent()
                 }
-                drawLayer(b.layer)
             }
     }
 }
