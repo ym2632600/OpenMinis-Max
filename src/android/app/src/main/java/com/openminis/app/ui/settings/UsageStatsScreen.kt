@@ -615,7 +615,7 @@ private fun GroupRow(g: UsageGroup, reportTotal: Long, byModel: Boolean, merged:
                 )
             }
             Spacer(Modifier.height(6.dp))
-            ShareBar(share ?: 0.0)
+            ShareBar(share ?: 0.0, revealKey = g.key)
             // The unknown-model bucket keeps its explanation (design 3.4).
             if (byModel && g.key == UsageReportBuilder.UNKNOWN_MODEL) {
                 Text(stringResource(R.string.usage_attr_unknown_session), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
@@ -672,21 +672,24 @@ private fun OtherRow(count: Int, value: Long, reportTotal: Long, open: Boolean, 
                 )
             }
             Spacer(Modifier.height(6.dp))
-            ShareBar(share ?: 0.0)
+            ShareBar(share ?: 0.0, revealKey = "other")
         }
         RowDivider()
     }
 }
 
 @Composable
-private fun ShareBar(share: Double) {
+private fun ShareBar(share: Double, revealKey: String = "") {
     val track = MaterialTheme.colorScheme.surfaceVariant
     val fill = MaterialTheme.colorScheme.primary
+    // D3: fills start to end once (mirrors in RTL); the percentage is always shown as text too.
+    val reveal = rememberBarReveal("share-bar:$revealKey")
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     Canvas(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp))) {
         drawRect(track)
         // A sliver stays visible so a <1% row does not look empty.
-        val w = if (share > 0) (size.width * share.toFloat()).coerceAtLeast(size.height) else 0f
-        drawRect(fill, size = Size(w, size.height))
+        val w = barFillWidth(size.width, share.toFloat(), size.height, reveal)
+        drawRect(fill, topLeft = Offset(if (rtl) size.width - w else 0f, 0f), size = Size(w, size.height))
     }
 }
 
