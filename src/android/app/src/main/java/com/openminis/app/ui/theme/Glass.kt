@@ -317,7 +317,7 @@ half4 main(float2 fc) {
     float luma = dot(c.rgb, half3(0.299, 0.587, 0.114));
     float baseLuma = dot(base, float3(0.299, 0.587, 0.114));
     float contrast = abs(luma - baseLuma);
-    float v = clamp(veil * (0.45 + contrast * 1.2), 0.0, 0.85);
+    float v = clamp(veil * (0.4 + contrast * 0.8), 0.0, 0.85);
     c.rgb = mix(c.rgb, half3(base), half(v));
 
     float facing = 0.5 + 0.5 * dot(n, normalize(lightDir));
@@ -344,9 +344,9 @@ half4 main(float2 fc) {
 @Composable
 fun glassBarStyle(containerColor: Color): GlassStyle {
     val (blur, bevel, strength, veil) = when (LocalGlassLevel.current) {
-        GlassLevel.SUBTLE -> listOf(3f, 18f, 0.55f, 0.16f)
-        GlassLevel.STRONG -> listOf(16f, 26f, 1.0f, 0.38f)
-        else -> listOf(8f, 22f, 0.8f, 0.26f)
+        GlassLevel.SUBTLE -> listOf(3f, 18f, 0.55f, 0.08f)
+        GlassLevel.STRONG -> listOf(16f, 26f, 1.0f, 0.22f)
+        else -> listOf(8f, 22f, 0.8f, 0.14f)
     }
     val ease = tween<Float>(GLASS_LEVEL_EASE_MS)
     val blurA by animateFloatAsState(blur, ease, label = "glassBlur")
