@@ -4691,6 +4691,8 @@ fun ChatScreen(
                 // 16-40 ms whenever the log was busy. Each row now logs each
                 // breadcrumb once.
                 val perfNewestLogged = remember(sessionId) { java.util.concurrent.ConcurrentHashMap.newKeySet<String>() }
+                // D8: keys of rows already shown, so only a row added later fades in.
+                val newRowSeenKeys = remember(sessionId) { mutableSetOf<String>().also { set -> flatItems.forEach { set.add(it.key) } } }
                 Box {
                 AlwaysStretchOverscrollBox { sharedEffect ->
                 LazyColumn(
@@ -4884,6 +4886,7 @@ fun ChatScreen(
                         // sRGB compositing is factored in. Renders below normal
                         // intensity but the message stays selectable + readable.
                         val rowAlpha = if (item.isCompacted()) 0.4f else 1f
+                        val newRowFade = rememberNewRowAlpha(item.key, newRowSeenKeys, item == flatItems.lastOrNull(), !animationsDisabled(context))
                         // [T-HANG-DIAG] log on first composition of any item
                         // whose content is large enough to be a likely hang
                         // suspect. SideEffect runs after the first successful
@@ -4929,6 +4932,7 @@ fun ChatScreen(
                                     },
                                 )
                                 .alpha(rowAlpha)
+                                .graphicsLayer { alpha = newRowFade.value }
                                 .then(
                                     if (isNewestItem) {
                                         Modifier.onPlaced {
