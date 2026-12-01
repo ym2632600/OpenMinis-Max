@@ -128,6 +128,9 @@ for i in range(40):
     role = 'user' if i % 2 == 0 else 'assistant'
     text = ('Sample question %d about the project layout and how the pieces fit together.' % (i // 2 + 1)) if role == 'user' else \
         ('Sample answer %d. This is emulator-only text so the list has real content to scroll under the glass bar and the composer. ' % (i // 2 + 1)) * 2
+    if role == 'assistant' and i % 6 == 3:
+        # High-contrast blocks (heading + dark code block) so the glass lens and blur are visible, not only thin text.
+        text = '## Sample heading %d\n\n```\nsample code line one\nsample code line two\nsample code line three\n```\n\n' % i + text
     c.execute('INSERT OR REPLACE INTO messages (id,session_id,role,parts_json,created_at,sort_order,stream_interrupt_count,updated_at) VALUES (?,?,?,?,?,?,0,?)',
         ('rich-msg-%d' % i, 'rich-sample-0', role, json.dumps([{'type': 'text', 'value': text}]), now - (40 - i) * 1000, i, now))
 c.commit()
