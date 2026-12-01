@@ -94,3 +94,10 @@ The aim is appropriate and recognizable, not unusual for its own sake. Simplicit
 From Taste: one coherent system, consistent edges, real product content and checking rendered results at more than one size. From Anthropic Frontend Design: choices grounded in the subject, meaningful structure, plain copy, restrained motion and self-critique.
 
 Not adopted: website hero recipes, randomly assigned palettes or fonts, full-screen marketing sections, compulsory animation moments, shaders, photo quotas, browser-only checkers or web dependencies. These are reference documents, not installed or executable project policy. Where the two references disagree, the product task and the existing Android identity decide.
+
+## Bounded motion exceptions (2026-12-01, owner instruction)
+The rule above against looping decorations and staggered entrances has these exceptions only:
+- Thinking blob (D2): loops only while the typing row is shown; static when animations are disabled or a screen reader is on; no gradient, no new hue.
+- Bar reveal and item stagger (D3): one shot on first appearance, 250 to 400 ms, no overshoot, real data only, never inside the chat list.
+- Command pills (D4): visual slide and scale up to 220 ms on an overlay outside list measurement; the text sent is unchanged.
+Chat list rows stay alpha-only (D8). Anything beyond these bounds needs a new owner decision.

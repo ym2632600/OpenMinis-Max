@@ -49,6 +49,7 @@ Two coding agents work on this repo: **Instinct** (the owner's assistant, workin
 | C10 mini finance agent | Instinct | done |
 | C16 glass-effect theme | Instinct | done |
 | C3–C9, C11, C12, C14, C15 | Instinct | done (all remaining C items) |
+| UI renewal D1-D12 (docs/UI_RENEWAL_PROMPT.md) | Instinct | in progress, one item per commit |
 
 ## Claim protocol
 

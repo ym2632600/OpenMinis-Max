@@ -46,3 +46,10 @@ If access is blocked, record the gap. Do not describe a gallery's marketing clai
 Inspected the visible Lemonade chat-flow preview in [Mobbin's chatting collection](https://mobbin.com/search/apps/ios?content_type=flows&sort=popularity&filter=flowActions.Chatting+%26+Sending+Messages) and the actual [Voicenotes onboarding screens on Refero](https://refero.design/apps/search?app_id[id][]=315), 2026-11-30. These are collection/app URLs, not permanent links to an individual frame. Some additional flows are paid and were not inspected.
 
 Useful decisions: make the next task visually clearer than the unavailable tasks; keep copy aligned to a common reading edge; put the work ahead of decoration. Applied as one grouped setup panel with a tinted current step, a start-aligned heading, and a direct Quick jump entry. The sheet now has explicit dismissal and a scrollable action list that yields to the keyboard. Existing theme colors, chat layout and glass choices remain. No assets, branding, avatars or paywall patterns were copied. The app still needs real-device feedback; gallery resemblance is not a quality test.
+
+## UI renewal references (2026-12-01)
+- Fabee, shopping list generation: https://60fps.design/community/fabee-ai-nutrition-coach-shopping-list-generation-interaction . Status: page text read, video not played. Not copied: any asset, brand, or card design.
+- Kate Deyneka, mobile product demo: https://60fps.design/community/kate-deyneka-mobile-product-demo-animation . Status: page text read, X post not readable, video not played. Not copied: any asset or screen.
+- 60fps liquid-glass shots: https://60fps.design/shots/filter/liquid-glass . Status: all 6 videos downloaded and sampled frame by frame on 2026-12-01 (see GLASS_REFERENCE_ANALYSIS.md).
+- Apple App Store glass treatment: named by the owner as a benchmark in the prompt he sent. Status: not independently inspected by this agent; behaviour geometry only, no assets.
+- x.com/maxinspo: not inspected, X blocks automated reads. Nothing is attributed to it; the owner can send screenshots or post links.

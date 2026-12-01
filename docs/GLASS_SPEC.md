@@ -23,4 +23,4 @@ Single source for the glass work in the one collected bundle. Every glass change
 | Bottom/other bars | Floating | Same edge + shadow recipe as home top bar | check per screen |
 
 ## Open limits
-No real device, no TalkBack pass, no frame-time measurement. Chat motion ideas from the Fabee and Kate Deyneka pages are deferred until the single release is done (his decision, 9:34 PM).
+No real device, no TalkBack pass, no frame-time measurement. Chat motion ideas from the Fabee and Kate Deyneka pages were deferred (Nov 30 9:34 PM) and are now in scope as D2 to D6 of the UI renewal prompt (Dec 1). Glass renewal is D9 to D12.

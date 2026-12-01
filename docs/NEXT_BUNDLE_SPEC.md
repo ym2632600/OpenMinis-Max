@@ -18,4 +18,4 @@ Approved by the owner on Dec 1 (WhatsApp 1:01 PM): short fade-in for new chat ro
 - Check: the chat scroll/anchor tests stay green; emulator screenshots can only show the final state, so smoothness stays unverified on a real device and is stated that way in the release notes.
 
 ## Not in this bundle
-Thinking-blob replacement and command pills (decided: not built). Real-device testing: waiting on his A/B/C answer.
+Thinking-blob replacement and command pills: history, earlier decision was "not built". Reversed 2026-12-01 by the owner (he asked for the Fabee and Kate Deyneka references to be applied, WhatsApp Nov 30 9:18 and 9:30 PM, "start the deferred items" Nov 30 11:28 PM, then sent the UI renewal prompt Dec 1 3:51 PM). Now in scope as D2 to D6 of the UI renewal prompt. Real-device testing: waiting on his A/B/C answer.
