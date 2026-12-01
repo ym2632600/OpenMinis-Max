@@ -9,7 +9,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.asFrameworkPaint
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -100,13 +100,11 @@ fun Modifier.glassPillFrame(): Modifier = composed {
             }
             clipPath(outline, androidx.compose.ui.graphics.ClipOp.Difference) {
                 drawIntoCanvas { canvas ->
-                    val paint = androidx.compose.ui.graphics.Paint()
-                    paint.asFrameworkPaint().apply {
-                        isAntiAlias = true
+                    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                         color = android.graphics.Color.TRANSPARENT
                         setShadowLayer(8.dp.toPx(), 0f, 2.dp.toPx(), Color.Black.copy(alpha = if (dark) 0.35f else 0.14f).toArgb())
                     }
-                    canvas.drawRoundRect(0f, 0f, size.width, size.height, r, r, paint)
+                    canvas.nativeCanvas.drawRoundRect(0f, 0f, size.width, size.height, r, r, paint)
                 }
             }
         }
