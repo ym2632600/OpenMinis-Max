@@ -201,6 +201,8 @@ fun Modifier.glassBar(style: GlassStyle): Modifier = composed {
         val pill = LocalGlassPill.current
         var pos by remember { mutableStateOf(Offset.Zero) }
         val layer = rememberGraphicsLayer()
+        val dbgRaw = rememberGraphicsLayer()
+        val dbgBlur = rememberGraphicsLayer()
         val cache = remember { GlassEffectCache() }
         val rimColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
         this
@@ -233,7 +235,38 @@ fun Modifier.glassBar(style: GlassStyle): Modifier = composed {
                 val outline = Path().apply {
                     addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(radius)))
                 }
-                clipPath(outline) {
+                // DIAGNOSTIC (temporary, not for release): four vertical zones show where the glass sampling fails.
+                // 1 raw backdrop drawn directly, 2 raw via own layer, 3 blur only, 4 full liquid glass.
+                if (sdk >= 31) {
+                    val ox = pad - (pos.x - b.origin.x)
+                    val oy = pad - (pos.y - b.origin.y)
+                    dbgRaw.record(this, layoutDirection, IntSize(w + 2 * pad, h + 2 * pad)) {
+                        drawRect(style.base)
+                        translate(ox, oy) { drawLayer(b.layer) }
+                    }
+                    dbgBlur.record(this, layoutDirection, IntSize(w + 2 * pad, h + 2 * pad)) {
+                        drawRect(style.base)
+                        translate(ox, oy) { drawLayer(b.layer) }
+                    }
+                    dbgBlur.renderEffect = PlatformRenderEffect.createBlurEffect(8.dp.toPx(), 8.dp.toPx(), Shader.TileMode.CLAMP).asComposeRenderEffect()
+                    val q = size.width / 4f
+                    clipPath(outline) {
+                        androidx.compose.ui.graphics.drawscope.clipRect(0f, 0f, q, size.height) {
+                            drawRect(style.base)
+                            translate(ox - pad, oy - pad) { drawLayer(b.layer) }
+                        }
+                        androidx.compose.ui.graphics.drawscope.clipRect(q, 0f, 2 * q, size.height) {
+                            translate(-padPx, -padPx) { drawLayer(dbgRaw) }
+                        }
+                        androidx.compose.ui.graphics.drawscope.clipRect(2 * q, 0f, 3 * q, size.height) {
+                            translate(-padPx, -padPx) { drawLayer(dbgBlur) }
+                        }
+                        androidx.compose.ui.graphics.drawscope.clipRect(3 * q, 0f, size.width, size.height) {
+                            translate(-padPx, -padPx) { drawLayer(layer) }
+                        }
+                    }
+                }
+                if (false) clipPath(outline) {
                     if (sdk >= 31) {
                         translate(-padPx, -padPx) { drawLayer(layer) }
                     }
