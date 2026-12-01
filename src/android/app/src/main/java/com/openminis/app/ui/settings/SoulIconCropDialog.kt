@@ -59,9 +59,10 @@ internal fun cropSquare(
     val side = min(min(bitmapW, bitmapH).toFloat(), viewport / scale)
     val cx = bitmapW / 2f - offsetX / scale
     val cy = bitmapH / 2f - offsetY / scale
-    val left = (cx - side / 2f).coerceIn(0f, bitmapW - side)
-    val top = (cy - side / 2f).coerceIn(0f, bitmapH - side)
-    return SquareCrop(left.toInt(), top.toInt(), side.toInt().coerceAtLeast(1))
+    val sideInt = kotlin.math.round(side).toInt().coerceIn(1, min(bitmapW, bitmapH))
+    val left = (cx - side / 2f).toInt().coerceIn(0, bitmapW - sideInt)
+    val top = (cy - side / 2f).toInt().coerceIn(0, bitmapH - sideInt)
+    return SquareCrop(left, top, sideInt)
 }
 
 /**
