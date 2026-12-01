@@ -109,6 +109,61 @@ open_and_shot "minis://settings/appearance" 07-appearance-glass-standard.png
 scroll_up
 shot 07b-appearance-glass-row.png
 
+# D12: content UNDER the glass. Test data only, inside this disposable CI emulator
+# (no provider, no network): 14 sessions so rows scroll under the capsule, and a
+# 40-message chat so the chat list and composer have real content behind them.
+adb shell am force-stop "$PKG" || true
+adb pull "/data/data/$PKG/databases/minis.db" /tmp/rich-minis.db || true
+adb pull "/data/data/$PKG/databases/minis.db-wal" /tmp/rich-minis.db-wal || true
+python3 - <<'RICH'
+import sqlite3, time, json
+c = sqlite3.connect('/tmp/rich-minis.db')
+now = int(time.time() * 1000)
+cats = ['Code', 'Research', 'Writing', 'Travel']
+for i in range(14):
+    c.execute('INSERT OR REPLACE INTO sessions (id,title,model_id,created_at,updated_at,category,last_message,memory_enabled,edit_count) VALUES (?,?,?,?,?,?,?,1,0)',
+        ('rich-sample-%d' % i, 'Sample %d: %s' % (i + 1, ['Android project', 'Weekly research', 'Travel checklist', 'Meeting notes'][i % 4]),
+         'smoke-only', now - i * 60000, now - i * 60000, cats[i % 4], 'Emulator-only sample history'))
+for i in range(40):
+    role = 'user' if i % 2 == 0 else 'assistant'
+    text = ('Sample question %d about the project layout and how the pieces fit together.' % (i // 2 + 1)) if role == 'user' else \
+        ('Sample answer %d. This is emulator-only text so the list has real content to scroll under the glass bar and the composer. ' % (i // 2 + 1)) * 2
+    c.execute('INSERT OR REPLACE INTO messages (id,session_id,role,parts_json,created_at,sort_order,stream_interrupt_count,updated_at) VALUES (?,?,?,?,?,?,0,?)',
+        ('rich-msg-%d' % i, 'rich-sample-0', role, json.dumps([{'type': 'text', 'value': text}]), now - (40 - i) * 1000, i, now))
+c.commit()
+c.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+c.close()
+RICH
+adb push /tmp/rich-minis.db "/data/data/$PKG/databases/minis.db" || true
+adb shell rm -f "/data/data/$PKG/databases/minis.db-wal" "/data/data/$PKG/databases/minis.db-shm" || true
+for LEVEL in subtle standard strong; do
+  seed_glass "$LEVEL" 1
+  open_and_shot "" "50-home-content-$LEVEL-light-en.png"
+  scroll_up
+  shot "51-home-content-scrolled-$LEVEL-light-en.png"
+done
+seed_glass strong 2
+open_and_shot "" 52-home-content-strong-dark-en.png
+scroll_up
+shot 53-home-content-scrolled-strong-dark-en.png
+# Open the 40-message chat by tapping its row, then scroll so text passes under the bars.
+seed_glass strong 1
+open_and_shot "" 54-home-before-open.png
+tap_node "Sample 1: Android project"
+sleep 5
+shot 55-chat-content-strong-light-en.png
+adb shell input swipe 500 700 500 300 300 || true
+sleep 2
+shot 56-chat-content-scrolled-strong-light-en.png
+seed_glass strong 2
+open_and_shot "" 57-home-dark-before-open.png
+tap_node "Sample 1: Android project"
+sleep 5
+adb shell input swipe 500 700 500 300 300 || true
+sleep 2
+shot 58-chat-content-scrolled-strong-dark-en.png
+seed_glass standard
+
 # D12: dark theme x every glass level, English (runs before the locale switch, so
 # these are genuine English captures). theme_mode 2 = dark (same seed as pass 6).
 for LEVEL in subtle standard strong; do
