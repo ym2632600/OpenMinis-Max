@@ -61,6 +61,13 @@ PREFS
 }
 
 
+scroll_down_small() {  # drag the content down ~20% of the screen, slowly (no fling), toward older messages
+  SIZE=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1)
+  W=${SIZE%x*}; H=${SIZE#*x}
+  adb shell input swipe $((W / 2)) $((H * 4 / 10)) $((W / 2)) $((H * 6 / 10)) 900 || true
+  sleep 2
+}
+
 scroll_up() {  # swipe the content up one screen
   SIZE=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1)
   W=${SIZE%x*}; H=${SIZE#*x}
@@ -159,7 +166,7 @@ adb shell input swipe 500 700 500 300 300 || true
 sleep 2
 shot 56-chat-content-scrolled-strong-light-en.png
 for STEP in b c d e f g; do
-  adb shell input swipe 500 420 500 660 1400 || true
+  scroll_down_small
   sleep 1
   shot "56-$STEP-chat-scrolled-steps-light.png"
 done
@@ -171,7 +178,7 @@ adb shell input swipe 500 700 500 300 300 || true
 sleep 2
 shot 58-chat-content-scrolled-strong-dark-en.png
 for STEP in b c d e f g; do
-  adb shell input swipe 500 420 500 660 1400 || true
+  scroll_down_small
   sleep 1
   shot "58-$STEP-chat-scrolled-steps-dark.png"
 done
