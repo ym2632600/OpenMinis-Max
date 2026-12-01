@@ -159,8 +159,19 @@ fun Modifier.glassBackdrop(): Modifier = composed {
                     endY = fadePx,
                 )
                 if (b.owners.lastOrNull() == ownerId) {
+                    val outer = this
                     b.layer.record(this, layoutDirection, IntSize(size.width.toInt(), size.height.toInt())) {
-                        this@drawWithContent.drawContent()
+                        // The node's drawContent() paints into the canvas of the scope it belongs to,
+                        // which is the screen's, not this layer's: so point that scope at the layer's
+                        // canvas for the duration of the call (the pattern Kyant0/AndroidLiquidGlass
+                        // wraps in its recordLayer helper). Without it the layer stayed empty.
+                        val screenCanvas = outer.drawContext.canvas
+                        outer.drawContext.canvas = this.drawContext.canvas
+                        try {
+                            outer.drawContent()
+                        } finally {
+                            outer.drawContext.canvas = screenCanvas
+                        }
                         drawRect(brush = edge, size = Size(size.width, fadePx))
                     }
                     drawLayer(b.layer)
