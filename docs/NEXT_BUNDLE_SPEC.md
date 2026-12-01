@@ -2,10 +2,11 @@
 
 Approved by the owner on Dec 1 (WhatsApp 1:01 PM): short fade-in for new chat rows, round category avatars, and a Recent Used section in the model picker. He also said a missing feature may be built from scratch if done properly: study the existing wiring, check sources and references, and use other AI help when unsure. Same method as the glass work: one item at a time, spec first, screenshot in light and dark, full 6,378-test gate, one release at the end. No per-item releases.
 
-## Item 1: Circular session category avatars
-- Contract that already exists: src/shared/design/category-colors.md says every platform's session-list category avatar is a 44 pt circle, tinted at 18 % (35 % on the open row), glyph in the icon colour. Android currently draws a rounded square, so this is aligning Android to the shared contract, not a new identity.
-- Spec: 44 dp circle, tints and icon colours from that table (light and dark), glyph size unchanged, RTL unaffected. Row layout, text and click targets unchanged.
-- Check: home screenshots light/dark Arabic with sample rows; the existing category_avatars_stay_readable style contrast test must stay green; source-shape tests that pin SessionListScreen strings are checked before editing.
+## Item 1: Round avatars (corrected Dec 1 after reading the code)
+- Correction: the session-list category avatar is ALREADY a 44 dp CircleShape with 18 % tint (SessionListScreen, since the open-source import). The earlier version of this item said Android drew rounded squares; that was wrong and is withdrawn.
+- What the beta release notes call "round avatars + crop screen" is the assistant (Soul) avatar: today agent/SoulIcon.kt clips it to a rounded square (CORNER_RADIUS_FRACTION 0.22, documented as deliberately not a circle for the 18 dp chat header) and encode() silently centre-crops to a square.
+- Spec: draw the Soul avatar as a circle everywhere it is drawn (chat header, rows, share export, overlays, bubble) and add a crop step after picking so the user chooses the framing, which removes the reason the old rule gave. Stored form (96 px PNG data URI) is unchanged, so synced values and backups stay compatible. Tests that pin CORNER_RADIUS_FRACTION are updated to keep their guarantee (consistent clip across surfaces).
+- Check: screenshots light/dark of the header, a row and Soul settings; the existing tests stay.
 
 ## Item 2: Recent Used section in the model picker
 - Not present in the repo (ChatModelPickerSheet has provider sections and Model Groups only). Built from scratch.
