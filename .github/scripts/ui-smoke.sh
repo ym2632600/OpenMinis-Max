@@ -109,6 +109,22 @@ open_and_shot "minis://settings/appearance" 07-appearance-glass-standard.png
 scroll_up
 shot 07b-appearance-glass-row.png
 
+# D12: dark theme x every glass level, English (runs before the locale switch, so
+# these are genuine English captures). theme_mode 2 = dark (same seed as pass 6).
+for LEVEL in subtle standard strong; do
+  seed_glass "$LEVEL" 2
+  open_and_shot "" "40-home-glass-$LEVEL-dark-en.png"
+  open_and_shot "minis://action/new_chat" "41-chat-glass-$LEVEL-dark-en.png"
+done
+# Light theme again for the steps below (they were captured in light).
+seed_glass standard 1
+open_and_shot "minis://action/new_chat" 42-chat-glass-standard-light-en-focus.png
+tap_node "Message"
+sleep 2
+shot 43-chat-composer-focused-en.png
+adb shell input keyevent 4 || true
+seed_glass standard
+
 # Quick jump sheet: shell menu, then the first item.
 launch ""
 sleep 8
