@@ -42,7 +42,7 @@ Haze is gone. Glass is an in-app Liquid Glass surface in `ui/theme/Glass.kt`:
 
 - `glassBackdrop()` records the content subtree once into one shared `GraphicsLayer` (`GlassBackdrop`) and draws that layer to the screen, with the scroll-edge fade applied once. Only the newest screen that carries the modifier records into the shared layer.
 - Each bar is a sibling above the content. `glassBar(style)` records its own patch of the layer (patch plus padding, opaque base underneath) and renders it through blur, then the AGSL lens (edge bend, adaptive veil, rim). API 31-32: blur plus a 0.60 base surface. Below API 31: a 0.94 opaque base.
-- Levels (blur dp / bevel dp / strength / veil): Subtle 3 / 18 / 0.55 / 0.08, Standard 8 / 22 / 0.8 / 0.14, Strong 16 / 26 / 1.0 / 0.22. Strong blur is 16 dp (older text said 32 dp).
+- Levels (blur dp / bevel dp / strength / veil): Subtle 3 / 18 / 0.55 / 0.16, Standard 8 / 22 / 0.8 / 0.28, Strong 16 / 26 / 1.0 / 0.40. Strong blur is 16 dp (older text said 32 dp).
 - Glass is neutral: no hue, no gradient. Only the control and navigation layer is glass. The quick jump sheet and dialogs are separate windows and stay opaque; settings rows stay flat.
 
 ### Capture lesson (CI, 12a1ad1)

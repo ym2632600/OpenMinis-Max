@@ -373,9 +373,9 @@ half4 main(float2 fc) {
 @Composable
 fun glassBarStyle(containerColor: Color): GlassStyle {
     val (blur, bevel, strength, veil) = when (LocalGlassLevel.current) {
-        GlassLevel.SUBTLE -> listOf(3f, 18f, 0.55f, 0.08f)
-        GlassLevel.STRONG -> listOf(16f, 26f, 1.0f, 0.22f)
-        else -> listOf(8f, 22f, 0.8f, 0.14f)
+        GlassLevel.SUBTLE -> listOf(3f, 18f, 0.55f, 0.16f)
+        GlassLevel.STRONG -> listOf(16f, 26f, 1.0f, 0.40f)
+        else -> listOf(8f, 22f, 0.8f, 0.28f)
     }
     val ease = tween<Float>(GLASS_LEVEL_EASE_MS)
     val blurA by animateFloatAsState(blur, ease, label = "glassBlur")
