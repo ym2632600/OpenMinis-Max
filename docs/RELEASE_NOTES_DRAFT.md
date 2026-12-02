@@ -13,6 +13,7 @@ No tag, no version bump. This file is a draft for the owner's go-ahead.
 
 **Under the hood**
 - One shader compile per surface. Tested bevel clamp.
+- Accessibility: the composer + and / buttons now have a 48dp tap area. Known minor item: the chat bar title is 26dp tall (below the 48dp guideline), left as is to keep the bar design.
 
 ## العربية
 
@@ -25,3 +26,4 @@ No tag, no version bump. This file is a draft for the owner's go-ahead.
 
 **تحسينات داخلية**
 - ترجمة المظلل مرة واحدة لكل سطح، وحدّ مختبَر للحافة.
+- إمكانية الوصول: أزرار + و / في شريط الكتابة صار لها منطقة لمس 48dp. ملاحظة صغيرة معروفة: عنوان شريط المحادثة ارتفاعه 26dp (أقل من 48dp) وتُرك كما هو للحفاظ على تصميم الشريط.
