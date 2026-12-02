@@ -34,9 +34,7 @@ import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -261,16 +259,9 @@ fun Modifier.glassBar(style: GlassStyle): Modifier = composed {
                 val outline = Path().apply {
                     addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(radius)))
                 }
-                // TEMP DIAGNOSTIC 5: left half = whole backdrop layer at 0.17 scale (is real content in it?), right half = normal glass.
-                if (sdk >= 31) clipPath(outline) {
-                    clipRect(0f, 0f, size.width / 2f, size.height) {
-                        drawRect(Color.White)
-                        scale(0.17f, 0.17f, Offset.Zero) { drawLayer(b.layer) }
-                    }
-                }
                 clipPath(outline) {
                     if (sdk >= 31) {
-                        clipRect(size.width / 2f, 0f, size.width, size.height) { translate(-padPx, -padPx) { drawLayer(layer) } }
+                        translate(-padPx, -padPx) { drawLayer(layer) }
                     }
                     if (sdk < 33) {
                         // No shader on this OS: Apple's reduce-transparency analogue, a thicker neutral surface.
