@@ -130,9 +130,12 @@ internal fun QuickJumpSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     // [QJ-05] The keyboard opens with the sheet, so start at the large detent: at medium the
     // keyboard would cover the result rows. The user can still drag down to medium.
+    LaunchedEffect(Unit) { focus.requestFocus() }
     LaunchedEffect(Unit) {
+        // The sheet's own show() runs first and would cancel an immediate expand(), so wait for
+        // it to settle at the medium detent, then go to large.
+        kotlinx.coroutines.delay(350)
         sheetState.expand()
-        focus.requestFocus()
     }
 
     fun open(entry: QuickJumpEntry) {
