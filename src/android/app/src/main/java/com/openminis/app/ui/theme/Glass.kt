@@ -210,6 +210,36 @@ fun Modifier.glassPillFrame(): Modifier = composed {
         .clip(shape)
 }
 
+/**
+ * Frame for a bottom floating glass surface (the chat composer): the same neutral outer
+ * shadow and clip as [glassPillFrame], without the status-bar and side insets (the caller
+ * owns its own padding). Pair with `glassBar(style, cornerDp = GlassPillRadius.value)`.
+ */
+fun Modifier.glassCardFrame(): Modifier = composed {
+    val shape = RoundedCornerShape(GlassPillRadius)
+    val dark = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.5f
+    this
+        .drawBehind {
+            val r = GlassPillRadius.toPx()
+            val outline = Path().apply {
+                addRoundRect(RoundRect(0f, 0f, size.width, size.height, r, r))
+            }
+            clipPath(outline, ClipOp.Difference) {
+                drawIntoCanvas { canvas ->
+                    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                        color = android.graphics.Color.TRANSPARENT
+                        setShadowLayer(12.dp.toPx(), 0f, 3.dp.toPx(), Color.Black.copy(alpha = if (dark) 0.38f else 0.16f).toArgb())
+                    }
+                    canvas.nativeCanvas.drawRoundRect(0f, 0f, size.width, size.height, r, r, paint)
+                }
+            }
+        }
+        .clip(shape)
+}
+
+/** Corner radius shared by the glass capsule and the glass composer card, in dp. */
+val GlassCapsuleCornerDp: Float get() = GlassPillRadius.value
+
 /** Holds the last built effect so it is rebuilt only when its inputs change. */
 private class GlassEffectCache {
     var key: List<Any>? = null
@@ -221,7 +251,7 @@ private class GlassEffectCache {
  * bar into its own layer and renders it through the glass effect. Exact no-op
  * without a backdrop (glass Off).
  */
-fun Modifier.glassBar(style: GlassStyle): Modifier = composed {
+fun Modifier.glassBar(style: GlassStyle, cornerDp: Float? = null): Modifier = composed {
     val b = LocalGlassBackdrop.current
     if (b == null) this else {
         val pill = LocalGlassPill.current
@@ -236,7 +266,7 @@ fun Modifier.glassBar(style: GlassStyle): Modifier = composed {
                 val h = size.height.toInt()
                 val padPx = GlassSamplePad.toPx()
                 val pad = padPx.toInt()
-                val radius = if (pill) GlassPillRadius.toPx() else 0f
+                val radius = cornerDp?.dp?.toPx() ?: if (pill) GlassPillRadius.toPx() else 0f
                 val sdk = Build.VERSION.SDK_INT
                 if (sdk >= 31) {
                     layer.record(this, layoutDirection, IntSize(w + 2 * pad, h + 2 * pad)) {

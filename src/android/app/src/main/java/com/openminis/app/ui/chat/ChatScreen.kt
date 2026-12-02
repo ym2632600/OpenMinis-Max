@@ -209,7 +209,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.positionInWindow
@@ -311,6 +313,7 @@ import com.openminis.app.ui.theme.LocalGlassBackdrop
 import com.openminis.app.ui.theme.glassBackdrop
 import com.openminis.app.ui.theme.glassBarStyle
 import com.openminis.app.ui.theme.glassBar
+import com.openminis.app.ui.theme.glassCardFrame
 import com.openminis.app.ui.theme.glassPillFrame
 import com.openminis.app.ui.components.MinisTextButton
 import com.openminis.app.ui.components.safeLaunchPicker
@@ -2986,6 +2989,10 @@ fun ChatScreen(
     val glassBackdropOn = LocalGlassBackdrop.current
     val chatGlassBarStyle = glassBarStyle(containerColor = ChatColors.background)
     var chatGlassBarHeight by remember { mutableIntStateOf(0) }
+    // D9: with glass on, the composer floats over the list (the list runs under it, so the
+    // glass has real content to blur). This is its measured height, fed back to the list.
+    var composerGlassPx by remember { mutableIntStateOf(0) }
+    val composerGlassDp = if (LocalGlassBackdrop.current != null) with(LocalDensity.current) { composerGlassPx.toDp() } else 0.dp
     val chatGlassDensity = LocalDensity.current
     val chatTopBar: @Composable () -> Unit = {
         Column {
@@ -3817,7 +3824,7 @@ fun ChatScreen(
         }
         Column(
             // Liquid glass samples THIS subtree only: the bar is a sibling, never inside its own backdrop.
-            modifier = Modifier.fillMaxSize().glassBackdrop(),
+            modifier = Modifier.fillMaxSize(),
         ) {
             // Dismiss keyboard when the USER scrolls the messages. Gated on
             // `isUserDragging` (a real finger drag) rather than
@@ -3847,7 +3854,8 @@ fun ChatScreen(
             }
 
             // Messages + scroll-to-bottom button
-            Box(modifier = Modifier.weight(1f)) {
+            // Liquid glass samples the message list only (the bar and the composer are siblings).
+            Box(modifier = Modifier.weight(1f).glassBackdrop()) {
                 var toolBarHeightPx by remember { mutableStateOf(0) }
                 // [T-p2-agent-callback] Synthetic delegate block behind a tapped
                 // callback card; hosted at this stable scope so the sheet survives
@@ -4671,7 +4679,7 @@ fun ChatScreen(
                 // auto-scroll calculations.
                 var listRootCoords by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
                 toggleAnchor.listCoords = { listRootCoords }
-                toggleAnchor.bottomInsetPx = with(LocalDensity.current) { (if (bottomReserve == 0.dp) 12.dp else bottomReserve).toPx() }
+                toggleAnchor.bottomInsetPx = with(LocalDensity.current) { ((if (bottomReserve == 0.dp) 12.dp else bottomReserve) + composerGlassDp).toPx() }
                 // [Perf][LongCtx] T-android-long-ctx-reentry-perf:
                 // fires once per session when the LazyColumn first reports
                 // a layout. Combined with `buildFlatChatItems.firstBuild`
@@ -4715,7 +4723,7 @@ fun ChatScreen(
                         // C16 glass: with the bar floating over the list, the
                         // visual-top padding grows by its measured height.
                         top = 4.dp + with(chatGlassDensity) { chatGlassBarHeight.toDp() },
-                        bottom = if (bottomReserve == 0.dp) 12.dp else bottomReserve,
+                        bottom = (if (bottomReserve == 0.dp) 12.dp else bottomReserve) + composerGlassDp,
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -5550,6 +5558,7 @@ fun ChatScreen(
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
+                            .padding(bottom = composerGlassDp)
                             // [T-android-chat-max-content-width] The tool status
                             // bar is part of the conversation column, so it
                             // takes the same cap as the message list and the
@@ -5738,7 +5747,7 @@ fun ChatScreen(
                         },
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
-                            .padding(end = 12.dp + fabEndInset, bottom = upBaseBottom + 46.dp)
+                            .padding(end = 12.dp + fabEndInset, bottom = upBaseBottom + 46.dp + composerGlassDp)
                             .shadow(4.dp, CircleShape)
                             .size(36.dp),
                         colors = androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(
@@ -5790,7 +5799,7 @@ fun ChatScreen(
                         },
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
-                            .padding(end = 12.dp + fabEndInset, bottom = fabBottomPadding)
+                            .padding(end = 12.dp + fabEndInset, bottom = fabBottomPadding + composerGlassDp)
                             .shadow(4.dp, CircleShape)
                             .size(36.dp),
                         colors = androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(
@@ -5840,6 +5849,19 @@ fun ChatScreen(
             // ─── Input area (iOS-style: rounded box with text + buttons below) ───
             Column(
                 modifier = Modifier
+                    // D9 glass: the composer reports no height to the Column and is placed over the
+                    // bottom of the list, so the list runs under the glass card. Its real size is
+                    // published (onSizeChanged sees the inner size) for the list's bottom padding.
+                    .then(
+                        if (glassBackdropOn != null) {
+                            Modifier
+                                .layout { m, c ->
+                                    val p = m.measure(c.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
+                                    layout(p.width, 0) { p.place(0, -p.height) }
+                                }
+                                .onSizeChanged { composerGlassPx = it.height }
+                        } else Modifier,
+                    )
                     .fillMaxWidth()
                     // [T-android-chat-max-content-width] Same cap and centring
                     // as the message list, so the composer stays aligned with
@@ -6432,7 +6454,12 @@ fun ChatScreen(
                                     }
                             } else Modifier,
                         )
-                        .drawBehind {
+                        .then(if (glassBackdropOn != null) {
+                            // D9 glass: the card is the Liquid Glass surface (neutral, no hue).
+                            Modifier
+                                .glassCardFrame()
+                                .glassBar(chatGlassBarStyle, com.openminis.app.ui.theme.GlassCapsuleCornerDp)
+                        } else Modifier.drawBehind {
                             val radiusPx = 20.dp.toPx()
                             val canvas = drawContext.canvas.nativeCanvas
                             // Pass 1: symmetric ambient halo — small blur, low alpha.
@@ -6455,7 +6482,7 @@ fun ChatScreen(
                                 radiusPx, radiusPx,
                                 shadowPaint,
                             )
-                        }
+                        })
                         // [T-android-context-usage-hint] Ambient inner glow
                         // along the card's inside edge once the context window
                         // is under pressure. Applied to the composer CARD (not
