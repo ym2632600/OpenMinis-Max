@@ -264,7 +264,7 @@ fun Modifier.glassBar(style: GlassStyle): Modifier = composed {
                         // Opaque theme base on screen under the glass: whatever the live list draws
                         // behind the capsule must never read through it as crisp text.
                         drawRect(style.base)
-                        translate(-padPx, -padPx) { drawLayer(layer) }
+                        if (style.blurDp != 8f) translate(-padPx, -padPx) { drawLayer(layer) } // TEMP diag standard: no glass layer
                     }
                     if (sdk < 33) {
                         // No shader on this OS: Apple's reduce-transparency analogue, a thicker neutral surface.
@@ -274,7 +274,7 @@ fun Modifier.glassBar(style: GlassStyle): Modifier = composed {
                 if (sdk < 33) {
                     drawPath(outline, rimColor, style = androidx.compose.ui.graphics.drawscope.Stroke(0.5.dp.toPx()))
                 }
-                drawContent()
+                if (style.blurDp != 3f) drawContent() // TEMP diag subtle: no bar content
             }
     }
 }
