@@ -22,3 +22,10 @@ find_library(log-lib log)
 target_link_libraries(pty_bridge ${log-lib})
 target_link_libraries(minis_crash_handler ${log-lib})
 target_link_libraries(jieba_jni ${log-lib})
+
+# [16KB-01] Google Play: native libs must be 16 KB page-size aligned (targetSdk 35+).
+# Older NDKs link with 4 KB LOAD alignment; pin 16 KB explicitly so the result
+# does not depend on the NDK version AGP picks.
+foreach(t pty_bridge minis_crash_handler jieba_jni)
+    target_link_options(${t} PRIVATE "-Wl,-z,max-page-size=16384")
+endforeach()
