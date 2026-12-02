@@ -18,9 +18,10 @@ No tag, no version bump. This file is a draft for the owner's go-ahead.
 - The search field is a filled capsule and gets focused as soon as the sheet settles, so typing starts right away.
 - The close control is a circular button.
 
-**16 KB page-size support (Google Play requirement)**
-- The app's own native libraries now meet Google Play's 16 KB page-size requirement.
+**16 KB page-size work (Google Play requirement)**
+- The app's own three native libraries now carry the required 16 KB ELF alignment, verified in the built APK.
 - Known item: the bundled 32-bit loader (libproot-loader32) is still 4 KB aligned. It is a prebuilt third-party binary; left as is this release.
+- Testing in a real 16 KB environment is still open, so full 16 KB compatibility is not yet claimed.
 
 **Under the hood**
 - One shader compile per surface. Tested bevel clamp.
@@ -43,9 +44,10 @@ No tag, no version bump. This file is a draft for the owner's go-ahead.
 - حقل البحث كبسولة معبأة ويحصل على التركيز فور استقرار الورقة، فتبدأ الكتابة مباشرة.
 - زر الإغلاق دائري.
 
-**دعم صفحات 16 كيلوبايت (متطلب Google Play)**
-- مكتبات التطبيق الأصلية الخاصة أصبحت تفي بمتطلب Google Play لصفحات 16 كيلوبايت.
+**عمل صفحات 16 كيلوبايت (متطلب Google Play)**
+- مكتبات التطبيق الأصلية الثلاث الخاصة تحمل الآن محاذاة ELF المطلوبة 16 كيلوبايت، وتم التحقق من ذلك في حزمة APK المبنية.
 - ملاحظة معروفة: المحمّل المدمج 32-بت (libproot-loader32) ما زال بمحاذاة 4 كيلوبايت. وهو ملف ثنائي جاهز من طرف ثالث؛ تُرك كما هو في هذا الإصدار.
+- الاختبار في بيئة 16 كيلوبايت حقيقية ما زال مفتوحاً، لذا لا ندّعي توافقاً كاملاً مع 16 كيلوبايت بعد.
 
 **تحسينات داخلية**
 - ترجمة المظلل مرة واحدة لكل سطح، وحدّ مختبَر للحافة.
