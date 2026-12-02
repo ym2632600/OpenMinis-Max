@@ -321,12 +321,16 @@ fun Modifier.glassBar(style: GlassStyle, cornerDp: Float? = null): Modifier = co
                         drawRect(style.base)
                         translate(-padPx, -padPx) { drawLayer(layer) }
                     }
-                    if (sdk < 33 || cache.shaderFailed) {
+                    if (sdk < 33) {
                         // No shader on this OS: Apple's reduce-transparency analogue, a thicker neutral surface.
                         drawRect(style.base.copy(alpha = if (sdk >= 31) 0.60f else 0.94f))
                     }
+                    if (sdk >= 33 && cache.shaderFailed) {
+                        // The shader failed on this device: same thicker neutral surface (blur only).
+                        drawRect(style.base.copy(alpha = 0.60f))
+                    }
                 }
-                if (sdk < 33 || cache.shaderFailed) {
+                if (sdk < 33 || (sdk >= 33 && cache.shaderFailed)) {
                     drawPath(outline, rimColor, style = androidx.compose.ui.graphics.drawscope.Stroke(0.5.dp.toPx()))
                 }
                 drawContent()
