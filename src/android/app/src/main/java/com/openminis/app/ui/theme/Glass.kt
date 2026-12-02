@@ -264,7 +264,8 @@ fun Modifier.glassBar(style: GlassStyle): Modifier = composed {
                         // Opaque theme base on screen under the glass: whatever the live list draws
                         // behind the capsule must never read through it as crisp text.
                         drawRect(style.base)
-                        if (style.blurDp != 8f) translate(-padPx, -padPx) { drawLayer(layer) } // TEMP diag standard: no glass layer
+                        if (style.blurDp != 8f && style.blurDp != 3f) translate(-padPx, -padPx) { drawLayer(layer) } // TEMP diag2
+                        if (style.blurDp == 8f || style.blurDp == 3f) drawRect(Color.Magenta) // TEMP diag2: opaque magenta; text visible over it = drawn after the base
                     }
                     if (sdk < 33) {
                         // No shader on this OS: Apple's reduce-transparency analogue, a thicker neutral surface.
