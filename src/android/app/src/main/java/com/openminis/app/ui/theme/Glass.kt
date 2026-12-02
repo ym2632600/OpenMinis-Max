@@ -143,7 +143,8 @@ fun Modifier.glassBackdrop(): Modifier = composed {
             b.owners.add(ownerId)
             onDispose { b.owners.remove(ownerId) }
         }
-        val fadePx = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toFloat() + 84.dp.toPx() }
+        val statusPx = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
+        val fadePx = statusPx + with(LocalDensity.current) { 84.dp.toPx() }
         this
             .onGloballyPositioned { b.origin = it.positionInRoot() }
             .drawWithContent {
@@ -151,8 +152,17 @@ fun Modifier.glassBackdrop(): Modifier = composed {
                 // layer and that layer is what reaches the screen; the glass bars replay the same
                 // layer. (Recording a second drawContent() beside the on-screen draw left the layer
                 // empty on device, CI measurements 447daf8.)
+                // Scroll edge effect: nearly opaque over the status-bar strip (content must not read
+                // behind the clock and icons), easing into the original soft ramp under the capsule.
+                val sbPx = statusPx.coerceAtMost(fadePx * 0.5f)
+                val rampStart = ((sbPx + 10.dp.toPx()) / fadePx).coerceIn(0.05f, 0.9f)
                 val edge = Brush.verticalGradient(
-                    colors = listOf(bg.copy(alpha = 0.55f), bg.copy(alpha = 0f)),
+                    colorStops = arrayOf(
+                        0f to bg.copy(alpha = 0.95f),
+                        (sbPx / fadePx).coerceIn(0f, rampStart) to bg.copy(alpha = 0.9f),
+                        rampStart to bg.copy(alpha = 0.55f * (1f - rampStart)),
+                        1f to bg.copy(alpha = 0f),
+                    ),
                     startY = 0f,
                     endY = fadePx,
                 )
