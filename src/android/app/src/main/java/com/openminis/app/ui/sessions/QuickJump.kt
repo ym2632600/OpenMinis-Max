@@ -31,6 +31,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Color
@@ -135,15 +136,26 @@ internal fun QuickJumpSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        // [QJ-01] The system sheet is only a transparent host; the visible sheet is the inset
+        // floating surface below (Apple: sheets float inset from the screen edges).
+        containerColor = Color.Transparent,
+        tonalElevation = 0.dp,
+    ) {
+      Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
+            .navigationBarsPadding(),
+        shape = RoundedCornerShape(34.dp),
         // Glass themes make the scheme's surfaces translucent; a sheet full of
         // text must stay opaque or the screen behind shows through the rows.
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 1f),
-    ) {
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 1f),
+      ) {
+        Column {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .imePadding()
-                .navigationBarsPadding()
                 .padding(horizontal = 16.dp),
         ) {
             Row(
@@ -272,5 +284,7 @@ internal fun QuickJumpSheet(
                 }
             }
         }
+        }
+      }
     }
 }
