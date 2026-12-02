@@ -35,3 +35,18 @@ Floating controls checked in code against the references (white circles with a s
 - Back and menu buttons in the home and chat top bars: now sit inside the D9 capsule. No separate treatment, so they are not drawn twice.
 - Composer round buttons (attach, slash, mic, send): sit inside the composer's own opaque surface, not over a blurred backdrop. Adding glass or a shadow there would be decoration without the blur behind it (rule: do not add glass to look advanced). No change.
 - Chat floating tool status pill and scroll button: not over a glassBackdrop in the current code path, so no glass added. Left as is until a screenshot shows a reason.
+
+## Current engine (2026-12-02, supersedes the Haze lines above, which stay as history)
+
+Haze is gone. Glass is an in-app Liquid Glass surface in `ui/theme/Glass.kt`:
+
+- `glassBackdrop()` records the content subtree once into one shared `GraphicsLayer` (`GlassBackdrop`) and draws that layer to the screen, with the scroll-edge fade applied once. Only the newest screen that carries the modifier records into the shared layer.
+- Each bar is a sibling above the content. `glassBar(style)` records its own patch of the layer (patch plus padding, opaque base underneath) and renders it through blur, then the AGSL lens (edge bend, adaptive veil, rim). API 31-32: blur plus a 0.60 base surface. Below API 31: a 0.94 opaque base.
+- Levels (blur dp / bevel dp / strength / veil): Subtle 3 / 18 / 0.55 / 0.08, Standard 8 / 22 / 0.8 / 0.14, Strong 16 / 26 / 1.0 / 0.22. Strong blur is 16 dp (older text said 32 dp).
+- Glass is neutral: no hue, no gradient. Only the control and navigation layer is glass. The quick jump sheet and dialogs are separate windows and stay opaque; settings rows stay flat.
+
+### Capture lesson (CI, 12a1ad1)
+`ContentDrawScope.drawContent()` paints into the canvas of its own scope (the screen). Calling it inside `GraphicsLayer.record { }` left the layer holding only hand-drawn shapes: the glass sampled an empty layer and showed a flat colour. The fix points the node's scope at the layer canvas for that one call and restores it. How it was proven: a probe drew the whole backdrop layer at 17% inside the capsule, and pixel means inside the capsule over six scroll frames were identical before the fix and varied with the content after it. Measure the capsule interior with real content under it; a green build and a thumbnail do not prove it.
+
+### Unverified
+Frame time, real-device look, TalkBack, and API 31-32 and 26-30 captures are not verified on hardware.

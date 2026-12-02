@@ -101,3 +101,6 @@ The rule above against looping decorations and staggered entrances has these exc
 - Bar reveal and item stagger (D3): one shot on first appearance, 250 to 400 ms, no overshoot, real data only, never inside the chat list.
 - Command pills (D4): visual slide and scale up to 220 ms on an overlay outside list measurement; the text sent is unchanged.
 Chat list rows stay alpha-only (D8). Anything beyond these bounds needs a new owner decision.
+
+## Update 2026-12-02
+"Shaders" above is superseded for glass only: one AGSL surface (`LIQUID_GLASS_AGSL` in `ui/theme/Glass.kt`) renders the floating bars on API 33+. It is not used for content, backgrounds or decoration. See `docs/GLASS_SPEC.md`, "Current engine".
