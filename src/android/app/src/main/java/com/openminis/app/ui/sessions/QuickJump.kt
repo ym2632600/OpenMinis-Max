@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -135,11 +136,12 @@ internal fun QuickJumpSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
         // [QJ-01] The system sheet is only a transparent host; the visible sheet is the inset
         // floating surface below (Apple: sheets float inset from the screen edges).
         containerColor = Color.Transparent,
         tonalElevation = 0.dp,
+        dragHandle = null,
     ) {
       Surface(
         modifier = Modifier
@@ -152,6 +154,8 @@ internal fun QuickJumpSheet(
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 1f),
       ) {
         Column {
+        // [QJ-02] Medium + large detents with a grabber, as Apple's search sheets.
+        BottomSheetDefaults.DragHandle(modifier = Modifier.align(Alignment.CenterHorizontally))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
