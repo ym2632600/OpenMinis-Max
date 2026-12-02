@@ -261,6 +261,9 @@ fun Modifier.glassBar(style: GlassStyle): Modifier = composed {
                 }
                 clipPath(outline) {
                     if (sdk >= 31) {
+                        // Opaque theme base on screen under the glass: whatever the live list draws
+                        // behind the capsule must never read through it as crisp text.
+                        drawRect(style.base)
                         translate(-padPx, -padPx) { drawLayer(layer) }
                     }
                     if (sdk < 33) {
