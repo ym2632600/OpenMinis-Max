@@ -1,5 +1,7 @@
 package com.openminis.app.ui.scheduled
 
+import com.openminis.app.ui.theme.GlassTopAppBar
+import com.openminis.app.ui.theme.GlassScaffold
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,9 +68,9 @@ fun ScheduledTaskRunsScreen(
     val task = tasks.firstOrNull { it.id == taskId }
     val runs = task?.runHistory ?: emptyList()
 
-    Scaffold(
+    GlassScaffold(
         topBar = {
-            TopAppBar(
+            GlassTopAppBar(
                 title = {
                     Column {
                         Text(
@@ -100,12 +102,13 @@ fun ScheduledTaskRunsScreen(
     ) { padding ->
         if (runs.isEmpty()) {
             EmptyRuns(padding)
-            return@Scaffold
+            return@GlassScaffold
         }
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(vertical = 8.dp),
         ) {
+            item(key = "glass_top_inset") { Spacer(Modifier.height(com.openminis.app.ui.theme.LocalGlassTopInset.current)) }
             items(runs, key = { it.firedAt }) { run ->
                 RunRow(run = run, onOpenSession = onOpenSession)
             }

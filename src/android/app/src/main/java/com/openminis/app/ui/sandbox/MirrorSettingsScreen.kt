@@ -1,5 +1,7 @@
 package com.openminis.app.ui.sandbox
 
+import com.openminis.app.ui.theme.GlassTopAppBar
+import com.openminis.app.ui.theme.GlassScaffold
 import com.openminis.app.ui.settings.SettingsSwitch
 import com.openminis.app.R
 
@@ -621,9 +623,9 @@ fun MirrorCategoryDetailScreen(
     val sortedResults = vm.results[category] ?: emptyList()
     val allForCategory = MirrorCatalog.mirrors(category)
 
-    Scaffold(
+    GlassScaffold(
         topBar = {
-            TopAppBar(
+            GlassTopAppBar(
                 title = { Text(category.displayName) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -639,6 +641,7 @@ fun MirrorCategoryDetailScreen(
                 .padding(padding)
                 .verticalScroll(rememberScrollState()),
         ) {
+            Spacer(Modifier.height(com.openminis.app.ui.theme.LocalGlassTopInset.current))
             // --- Current section ---
             Text(
                 text = stringResource(R.string.mirror_current_section),

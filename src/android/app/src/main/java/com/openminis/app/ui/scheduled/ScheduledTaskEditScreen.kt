@@ -1,5 +1,7 @@
 package com.openminis.app.ui.scheduled
 
+import com.openminis.app.ui.theme.GlassTopAppBar
+import com.openminis.app.ui.theme.GlassScaffold
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -242,9 +244,9 @@ fun ScheduledTaskEditScreen(
     val canSave = targetOk && (!needsPrompt || prompt.isNotBlank())
     val canRunNow = canSave && runNowState?.status != ScheduledTasksViewModel.RunStatus.RUNNING
 
-    Scaffold(
+    GlassScaffold(
         topBar = {
-            TopAppBar(
+            GlassTopAppBar(
                 title = {
                     Text(
                         stringResource(
@@ -269,7 +271,7 @@ fun ScheduledTaskEditScreen(
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
-            return@Scaffold
+            return@GlassScaffold
         }
         EditFormBody(
             padding = padding,
@@ -429,6 +431,7 @@ private fun EditFormBody(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
+        Spacer(Modifier.height(com.openminis.app.ui.theme.LocalGlassTopInset.current))
         OutlinedTextField(
             value = label,
             onValueChange = onLabelChange,

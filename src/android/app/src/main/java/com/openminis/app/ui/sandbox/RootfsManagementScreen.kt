@@ -1,5 +1,7 @@
 package com.openminis.app.ui.sandbox
 
+import com.openminis.app.ui.theme.GlassTopAppBar
+import com.openminis.app.ui.theme.GlassScaffold
 import com.openminis.app.R
 import com.openminis.app.ui.components.MinisTextButton
 
@@ -78,9 +80,9 @@ fun RootfsManagementScreen(
     // a hair below `surface`, so the rounded section cards (which use
     // `surface`) read as raised pads against the page bg.
     val groupedBg = MaterialTheme.colorScheme.surfaceContainerLowest
-    Scaffold(
+    GlassScaffold(
         topBar = {
-            TopAppBar(
+            GlassTopAppBar(
                 title = { Text(stringResource(R.string.rootfs_management_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -99,6 +101,7 @@ fun RootfsManagementScreen(
                 .background(groupedBg)
                 .verticalScroll(rememberScrollState()),
         ) {
+            Spacer(Modifier.height(com.openminis.app.ui.theme.LocalGlassTopInset.current))
             Spacer(modifier = Modifier.height(8.dp))
 
             // --- Status section ---

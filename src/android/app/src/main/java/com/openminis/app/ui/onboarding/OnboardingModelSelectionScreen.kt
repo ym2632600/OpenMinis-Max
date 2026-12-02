@@ -1,5 +1,7 @@
 package com.openminis.app.ui.onboarding
 
+import com.openminis.app.ui.theme.GlassTopAppBar
+import com.openminis.app.ui.theme.GlassScaffold
 import com.openminis.app.R
 import androidx.compose.ui.res.stringResource
 import com.openminis.app.ui.components.MinisButton
@@ -158,9 +160,9 @@ fun OnboardingModelSelectionScreen(
     }
     val grouped = filteredEntries.groupBy { it.providerInstanceId }
 
-    Scaffold(
+    GlassScaffold(
         topBar = {
-            TopAppBar(
+            GlassTopAppBar(
                 title = { Text(stringResource(R.string.onboarding_select_models_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -181,6 +183,7 @@ fun OnboardingModelSelectionScreen(
                 .padding(padding)
                 .padding(horizontal = 16.dp),
         ) {
+            Spacer(Modifier.height(com.openminis.app.ui.theme.LocalGlassTopInset.current))
             Text(
                 stringResource(R.string.onboarding_select_models_subtitle),
                 style = MaterialTheme.typography.bodyMedium,

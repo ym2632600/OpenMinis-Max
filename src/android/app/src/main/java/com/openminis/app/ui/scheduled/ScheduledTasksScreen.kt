@@ -1,5 +1,7 @@
 package com.openminis.app.ui.scheduled
 
+import com.openminis.app.ui.theme.GlassTopAppBar
+import com.openminis.app.ui.theme.GlassScaffold
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -87,9 +89,9 @@ fun ScheduledTasksScreen(
     val showHomeBadge by vm.showHomeBadge.collectAsState()
     var showMenu by remember { mutableStateOf(false) }
 
-    Scaffold(
+    GlassScaffold(
         topBar = {
-            TopAppBar(
+            GlassTopAppBar(
                 title = {
                     Text(
                         stringResource(R.string.scheduled_tasks_title),
@@ -177,7 +179,7 @@ fun ScheduledTasksScreen(
     ) { padding ->
         if (tasks.isEmpty()) {
             EmptyState(padding)
-            return@Scaffold
+            return@GlassScaffold
         }
         LazyColumn(
             modifier = Modifier
@@ -185,6 +187,7 @@ fun ScheduledTasksScreen(
                 .padding(padding),
             contentPadding = PaddingValues(vertical = 8.dp),
         ) {
+            item(key = "glass_top_inset") { Spacer(Modifier.height(com.openminis.app.ui.theme.LocalGlassTopInset.current)) }
             items(tasks, key = { it.id }) { task ->
                 ScheduledTaskRow(
                     task = task,

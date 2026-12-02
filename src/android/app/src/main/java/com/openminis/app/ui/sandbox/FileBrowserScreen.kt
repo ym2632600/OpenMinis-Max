@@ -1,5 +1,7 @@
 package com.openminis.app.ui.sandbox
 
+import com.openminis.app.ui.theme.GlassTopAppBar
+import com.openminis.app.ui.theme.GlassScaffold
 import com.openminis.app.R
 import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
@@ -115,9 +117,9 @@ fun FileBrowserScreen(
 
     BackHandler(enabled = true, onBack = handleBack)
 
-    Scaffold(
+    GlassScaffold(
         topBar = {
-            TopAppBar(
+            GlassTopAppBar(
                 title = { Text(stringResource(R.string.filebrowser_title)) },
                 navigationIcon = {
                     IconButton(onClick = handleBack) {
@@ -147,6 +149,7 @@ fun FileBrowserScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
+            Spacer(Modifier.height(com.openminis.app.ui.theme.LocalGlassTopInset.current))
             // Breadcrumb bar
             BreadcrumbBar(
                 pathComponents = state.pathComponents,
