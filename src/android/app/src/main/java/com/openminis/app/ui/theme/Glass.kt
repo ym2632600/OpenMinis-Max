@@ -264,8 +264,7 @@ fun Modifier.glassBar(style: GlassStyle): Modifier = composed {
                         // Opaque theme base on screen under the glass: whatever the live list draws
                         // behind the capsule must never read through it as crisp text.
                         drawRect(style.base)
-                        if (style.blurDp != 8f && style.blurDp != 3f) translate(-padPx, -padPx) { drawLayer(layer) } // TEMP diag2
-                        if (style.blurDp == 8f || style.blurDp == 3f) drawRect(Color.Magenta) // TEMP diag2: opaque magenta; text visible over it = drawn after the base
+                        translate(-padPx, -padPx) { drawLayer(layer) }
                     }
                     if (sdk < 33) {
                         // No shader on this OS: Apple's reduce-transparency analogue, a thicker neutral surface.
@@ -275,7 +274,7 @@ fun Modifier.glassBar(style: GlassStyle): Modifier = composed {
                 if (sdk < 33) {
                     drawPath(outline, rimColor, style = androidx.compose.ui.graphics.drawscope.Stroke(0.5.dp.toPx()))
                 }
-                if (style.blurDp != 3f) drawContent() // TEMP diag subtle: no bar content
+                drawContent()
             }
     }
 }
@@ -386,5 +385,7 @@ fun glassBarStyle(containerColor: Color): GlassStyle {
     val bevelA by animateFloatAsState(bevel, ease, label = "glassBevel")
     val strengthA by animateFloatAsState(strength, ease, label = "glassLens")
     val veilA by animateFloatAsState(veil, ease, label = "glassVeil")
-    return GlassStyle(containerColor, blurA, bevelA, strengthA, veilA)
+    // The theme background is translucent while glass is on (glassify); the glass surface itself needs an
+    // opaque neutral base, or the live list shows through the capsule as crisp text (CI diagnostics 0487bdb).
+    return GlassStyle(containerColor.copy(alpha = 1f), blurA, bevelA, strengthA, veilA)
 }
