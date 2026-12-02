@@ -1203,7 +1203,9 @@ fun SessionListScreen(
                     .glassBackdrop()
                     // C16 glass: with the bar floating, keep the search chips
                     // and onboarding clear of the blur.
-                    .padding(top = with(sessionsGlassDensity) { sessionsGlassBarHeight.toDp() }),
+                    // D9: only chips/empty states sit below the bar; the list itself
+                    // runs under it (its own top contentPadding) so the glass has content.
+                    .padding(top = if (isSearchActive || sessions.isEmpty()) with(sessionsGlassDensity) { sessionsGlassBarHeight.toDp() } else 0.dp),
             ) {
                 // [A10] Activity-date filter chips, visible while searching.
                 if (isSearchActive) {
@@ -1260,7 +1262,10 @@ fun SessionListScreen(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
                         // Leave space for bottom FAB row
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                            top = if (glassBackdropOn != null && !isSearchActive) with(sessionsGlassDensity) { sessionsGlassBarHeight.toDp() } else 0.dp,
+                            bottom = 96.dp,
+                        ),
                     ) {
                         // T25: search-active path used to flatten the list and skip
                         // section headers entirely. Now reuses the same grouped
