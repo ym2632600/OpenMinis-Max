@@ -153,13 +153,15 @@ fun SettingsScaffold(
                     modifier = Modifier
                         .fillMaxSize()
                         .glassBackdrop()
-                        .padding(
-                            top = with(density) { topBarHeight.toDp() },
-                            bottom = with(density) { bottomBarHeight.toDp() },
-                        )
+                        .padding(bottom = with(density) { bottomBarHeight.toDp() })
                         .imePadding(),
-                    content = content,
-                )
+                ) {
+                    // D9: a pinned/lazy body starts under the capsule; each screen applies
+                    // the inset itself (LazyColumn contentPadding or a leading Spacer).
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        com.openminis.app.ui.theme.LocalGlassTopInset provides with(density) { topBarHeight.toDp() },
+                    ) { content() }
+                }
             }
             androidx.compose.runtime.CompositionLocalProvider(
                 com.openminis.app.ui.theme.LocalGlassPill provides true,

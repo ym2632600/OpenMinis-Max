@@ -193,7 +193,10 @@ internal fun StorageManagementScreen(
         // only what is on screen, and keyed items make a re-sort a move.
         scrollable = false,
     ) {
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(top = com.openminis.app.ui.theme.LocalGlassTopInset.current),
+        ) {
             item(key = "overview") {
                 SettingsSection(header = stringResource(R.string.storage_section_overview)) {
                     StorageOverviewRow(

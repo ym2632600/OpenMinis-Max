@@ -107,6 +107,7 @@ fun RestoreBrowseScreen(
     }
 
     SettingsScaffold(title = remote.name, onBack = onBack, scrollable = false) {
+        Spacer(Modifier.height(com.openminis.app.ui.theme.LocalGlassTopInset.current))
         // Pinned, NOT part of the scrolling list: as a list section it scrolled
         // away with the content, so a user deep in a long folder could no
         // longer see — or tap — the way back up.

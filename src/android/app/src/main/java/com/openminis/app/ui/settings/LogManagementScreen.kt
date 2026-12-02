@@ -133,6 +133,7 @@ fun LogManagementScreen(
         onBack = onBack,
         scrollable = false,
     ) {
+        Spacer(Modifier.height(com.openminis.app.ui.theme.LocalGlassTopInset.current))
         // Segmented selector lives outside the scrolling content so the
         // tabs stay visible as the body scrolls.
         SingleChoiceSegmentedButtonRow(
