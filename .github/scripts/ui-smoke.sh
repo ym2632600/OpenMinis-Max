@@ -184,6 +184,20 @@ for STEP in b c d e f g; do
 done
 seed_glass standard
 
+# S-coverage: every screen reachable by deep link, strong glass, light, English, at top and
+# scrolled once. One frame per screen is the evidence for docs/GLASS_COVERAGE.md.
+seed_glass strong 1
+for ROUTE in settings settings/providers settings/model-groups settings/usage settings/skills settings/memory \
+    settings/agents settings/scheduled settings/storage settings/mount-external settings/shared-folders \
+    settings/logs settings/appearance settings/background settings/about settings/network settings/dns \
+    settings/environments settings/rootfs; do
+  NAME=$(echo "$ROUTE" | tr '/' '-')
+  open_and_shot "minis://$ROUTE" "60-cov-$NAME.png"
+  scroll_up
+  shot "61-cov-$NAME-scrolled.png"
+done
+seed_glass standard
+
 # D12: dark theme x every glass level, English (runs before the locale switch, so
 # these are genuine English captures). theme_mode 2 = dark (same seed as pass 6).
 for LEVEL in subtle standard strong; do
