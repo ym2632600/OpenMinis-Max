@@ -127,7 +127,13 @@ internal fun QuickJumpSheet(
     var query by remember { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     val results = remember(entries, query) { filterQuickJump(entries, query) }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    // [QJ-05] The keyboard opens with the sheet, so start at the large detent: at medium the
+    // keyboard would cover the result rows. The user can still drag down to medium.
+    LaunchedEffect(Unit) {
+        sheetState.expand()
+        focus.requestFocus()
+    }
 
     fun open(entry: QuickJumpEntry) {
         onDismiss()
@@ -136,7 +142,7 @@ internal fun QuickJumpSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
+        sheetState = sheetState,
         // [QJ-01] The system sheet is only a transparent host; the visible sheet is the inset
         // floating surface below (Apple: sheets float inset from the screen edges).
         containerColor = Color.Transparent,
