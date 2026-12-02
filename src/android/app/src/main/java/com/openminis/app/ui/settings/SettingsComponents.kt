@@ -60,6 +60,7 @@ import com.openminis.app.ui.theme.LocalGlassBackdrop
 import com.openminis.app.ui.theme.glassBackdrop
 import com.openminis.app.ui.theme.glassBar
 import com.openminis.app.ui.theme.glassBarStyle
+import com.openminis.app.ui.theme.glassPillFrame
 
 /**
  * Shared primitives for settings pages. Grouped-card layout (iOS inset-grouped style).
@@ -131,23 +132,43 @@ fun SettingsScaffold(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background),
         ) {
-            val glassMod = Modifier
-                .fillMaxSize()
-                // Liquid glass samples this subtree only (the bars are siblings).
-                .glassBackdrop()
-                .padding(
-                    top = with(density) { topBarHeight.toDp() },
-                    bottom = with(density) { bottomBarHeight.toDp() },
+            // D9: the scrolling column runs UNDER the floating bars (its top/bottom clearance is
+            // inside the scrolled content, not padding around it, which clipped the content at the
+            // padded edge and left the glass with nothing behind it).
+            if (scrollable) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        // Liquid glass samples this subtree only (the bars are siblings).
+                        .glassBackdrop()
+                        .imePadding()
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    Spacer(Modifier.height(with(density) { topBarHeight.toDp() }))
+                    content()
+                    Spacer(Modifier.height(with(density) { bottomBarHeight.toDp() }))
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .glassBackdrop()
+                        .padding(
+                            top = with(density) { topBarHeight.toDp() },
+                            bottom = with(density) { bottomBarHeight.toDp() },
+                        )
+                        .imePadding(),
+                    content = content,
                 )
-                .imePadding()
-            Column(
-                modifier = if (scrollable) glassMod.verticalScroll(rememberScrollState()) else glassMod,
-                content = content,
-            )
+            }
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.openminis.app.ui.theme.LocalGlassPill provides true,
+            ) {
             Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .onGloballyPositioned { topBarHeight = it.size.height }
+                    .glassPillFrame()
                     .glassBar(barStyle),
             ) {
                 if (centerTitle) {
@@ -155,6 +176,7 @@ fun SettingsScaffold(
                         title = titleSlot,
                         navigationIcon = navigationSlot,
                         actions = { actions?.invoke() },
+                        windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
                         colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                             containerColor = Color.Transparent,
                         ),
@@ -164,11 +186,13 @@ fun SettingsScaffold(
                         title = titleSlot,
                         navigationIcon = navigationSlot,
                         actions = { actions?.invoke() },
+                        windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
                         colors = TopAppBarDefaults.topAppBarColors(
                             containerColor = Color.Transparent,
                         ),
                     )
                 }
+            }
             }
             if (bottomBar != null) {
                 Column(
