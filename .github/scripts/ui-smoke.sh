@@ -98,6 +98,15 @@ PY
   sleep 2
 }
 
+# ── Pass 0: fresh-install default (no prefs file at all) ─────────────────────
+# [GLASS-01] proves a new install starts on Standard glass, not the flat design.
+adb root || true
+sleep 2
+adb wait-for-device
+adb shell am force-stop "$PKG" || true
+adb shell rm -f "/data/data/$PKG/shared_prefs/appearance_prefs.xml" || true
+open_and_shot "" 00-home-fresh-default.png
+
 # ── Pass 1: glass off, English ───────────────────────────────────────────────
 seed_glass off
 open_and_shot "" 01-home.png
