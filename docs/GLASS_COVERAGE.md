@@ -35,7 +35,7 @@ With glass on the composer is a glass card (28 dp corner, same neutral material)
 
 ## Not covered yet
 
-- Floating scroll buttons (small circular controls over the list): still flat; decide after the frame check.
+- Floating scroll buttons (small circular controls over the chat list): left opaque on purpose. They are drawn inside the backdrop subtree, so glass on them would sample itself (glass on glass). Making them glass needs them hoisted out as siblings of the list; deferred, low value.
 - FilePreview, CodeEditor and Terminal: content surfaces, deliberately not wrapped.
 - Frames for sheets and dialogs (they need data or navigation the smoke script does not reach).
 - Real device, TalkBack, frame time, API 31-32 and below.
