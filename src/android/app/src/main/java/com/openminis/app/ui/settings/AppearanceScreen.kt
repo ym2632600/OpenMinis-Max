@@ -86,7 +86,7 @@ const val KEY_GLASS_EFFECT = "glass_effect"        // Boolean, default false
 // Beta parity: four glass levels (off/subtle/standard/strong), stored as a
 // String matching the beta's codes so a future settings import/export stays
 // compatible.
-const val KEY_GLASS_LEVEL = "glass_level"          // String, default "off"
+const val KEY_GLASS_LEVEL = "glass_level"          // String, default "standard" on a fresh install
 
 /** Reads the glass level, migrating the old Boolean toggle once. */
 fun readGlassLevel(prefs: SharedPreferences): com.openminis.app.ui.theme.GlassLevel {
@@ -94,7 +94,9 @@ fun readGlassLevel(prefs: SharedPreferences): com.openminis.app.ui.theme.GlassLe
     if (stored != null) return com.openminis.app.ui.theme.GlassLevel.fromCode(stored)
     // First read after the upgrade: honour the old toggle, then freeze the
     // choice into the new key so the migration runs once.
-    val migrated = if (prefs.getBoolean(KEY_GLASS_EFFECT, false))
+    // [GLASS-01] A fresh install (neither key stored) starts on Standard glass; an install that
+    // had the old toggle keeps what it chose (explicit off stays off).
+    val migrated = if (!prefs.contains(KEY_GLASS_EFFECT) || prefs.getBoolean(KEY_GLASS_EFFECT, false))
         com.openminis.app.ui.theme.GlassLevel.STANDARD
     else
         com.openminis.app.ui.theme.GlassLevel.OFF
