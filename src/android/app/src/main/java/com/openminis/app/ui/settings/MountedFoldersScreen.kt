@@ -1,5 +1,7 @@
 package com.openminis.app.ui.settings
 
+import com.openminis.app.ui.theme.GlassTopAppBar
+import com.openminis.app.ui.theme.GlassScaffold
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -158,9 +160,9 @@ fun MountedFoldersScreen(
         pendingDefaultName = defaultMountName(uri)
     }
 
-    Scaffold(
+    GlassScaffold(
         topBar = {
-            TopAppBar(
+            GlassTopAppBar(
                 title = { Text(stringResource(R.string.settings_mount_external_folders)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -203,6 +205,7 @@ fun MountedFoldersScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
+            Spacer(Modifier.height(com.openminis.app.ui.theme.LocalGlassTopInset.current))
             InfoBanner()
 
             if (!hasAllFilesAccess) {

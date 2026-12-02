@@ -1,5 +1,9 @@
 package com.openminis.app.ui.settings
 
+import com.openminis.app.ui.theme.GlassTopAppBar
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import com.openminis.app.ui.theme.GlassScaffold
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -79,9 +83,9 @@ fun AddModelsToGroupScreen(
         )
     }
 
-    Scaffold(
+    GlassScaffold(
         topBar = {
-            TopAppBar(
+            GlassTopAppBar(
                 title = { Text(stringResource(R.string.model_group_detail_add_models), fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -129,6 +133,7 @@ fun AddModelsToGroupScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
+            item(key = "glass_top_inset") { Spacer(Modifier.height(com.openminis.app.ui.theme.LocalGlassTopInset.current)) }
             modelEntryPickerItems(
                 instances = config.instances,
                 availableEntries = availableEntries,

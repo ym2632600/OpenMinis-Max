@@ -1,5 +1,8 @@
 package com.openminis.app.ui.settings
 
+import com.openminis.app.ui.theme.GlassTopAppBar
+import androidx.compose.foundation.layout.height
+import com.openminis.app.ui.theme.GlassScaffold
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,9 +56,9 @@ fun SharedFoldersScreen(
     onBack: () -> Unit,
     onFolderClick: (folderId: String) -> Unit,
 ) {
-    Scaffold(
+    GlassScaffold(
         topBar = {
-            TopAppBar(
+            GlassTopAppBar(
                 title = { Text(stringResource(R.string.shared_folders_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -70,6 +73,7 @@ fun SharedFoldersScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
+            Spacer(Modifier.height(com.openminis.app.ui.theme.LocalGlassTopInset.current))
             InfoBanner()
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),

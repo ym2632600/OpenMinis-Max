@@ -1,5 +1,8 @@
 package com.openminis.app.ui.settings
 
+import com.openminis.app.ui.theme.GlassTopAppBar
+import androidx.compose.foundation.layout.height
+import com.openminis.app.ui.theme.GlassScaffold
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -161,9 +164,9 @@ fun BackgroundSettingsScreen(onBack: () -> Unit) {
     val vendor = remember { PowerOptimizationManager.Vendor.current() }
     val needsOemGuidance = remember { PowerOptimizationManager.needsOemAutostartGuidance() }
 
-    Scaffold(
+    GlassScaffold(
         topBar = {
-            TopAppBar(
+            GlassTopAppBar(
                 title = { Text(stringResource(R.string.bg_section_header)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -180,6 +183,7 @@ fun BackgroundSettingsScreen(onBack: () -> Unit) {
                 .padding(horizontal = 16.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
+            Spacer(Modifier.height(com.openminis.app.ui.theme.LocalGlassTopInset.current))
             Spacer(Modifier.size(8.dp))
             // T180-bg-notif: Task Notifications toggle. Mirrors iOS
             // EnhancedBackgroundSettingsView's first section (the toggle

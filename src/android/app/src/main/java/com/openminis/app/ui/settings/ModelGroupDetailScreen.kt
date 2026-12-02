@@ -1,5 +1,7 @@
 package com.openminis.app.ui.settings
 
+import com.openminis.app.ui.theme.GlassTopAppBar
+import com.openminis.app.ui.theme.GlassScaffold
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -141,10 +143,10 @@ fun ModelGroupDetailScreen(
         providerRepository.updateGroup(group.copy(memberEntryIds = memberIds.toMutableList()))
     }
 
-    Scaffold(
+    GlassScaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
+            GlassTopAppBar(
                 title = { Text(group.name, fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -164,6 +166,7 @@ fun ModelGroupDetailScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
+            item(key = "glass_top_inset") { Spacer(Modifier.height(com.openminis.app.ui.theme.LocalGlassTopInset.current)) }
             // ── Name section ──────────────────────────────────────────
             item {
                 SettingsSection(

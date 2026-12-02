@@ -1,5 +1,7 @@
 package com.openminis.app.ui.settings
 
+import com.openminis.app.ui.theme.GlassTopAppBar
+import com.openminis.app.ui.theme.GlassScaffold
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -157,9 +159,9 @@ fun ModelGroupsScreen(
         }
     }
 
-    Scaffold(
+    GlassScaffold(
         topBar = {
-            TopAppBar(
+            GlassTopAppBar(
                 title = { Text(stringResource(R.string.model_groups_model_groups)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -184,6 +186,7 @@ fun ModelGroupsScreen(
                 .padding(padding)
                 .background(SectionDesign.screenBackgroundColor()),
         ) {
+            item(key = "glass_top_inset") { Spacer(Modifier.height(com.openminis.app.ui.theme.LocalGlassTopInset.current)) }
             item("top_gap") { Spacer(modifier = Modifier.height(SectionDesign.FirstSectionTopGap)) }
 
             if (groups.isEmpty()) {

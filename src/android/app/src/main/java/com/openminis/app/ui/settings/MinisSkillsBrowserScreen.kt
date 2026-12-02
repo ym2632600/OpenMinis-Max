@@ -1,5 +1,7 @@
 package com.openminis.app.ui.settings
 
+import com.openminis.app.ui.theme.GlassScaffold
+import com.openminis.app.ui.theme.GlassTopAppBar
 import com.openminis.app.R
 import com.openminis.app.ui.components.MinisTextButton
 
@@ -95,14 +97,14 @@ fun MinisSkillsBrowserScreen(
     }
     BackHandler(onBack = handleBack)
 
-    Scaffold(
+    GlassScaffold(
         topBar = {
             // Manual Scaffold (not SettingsScaffold) because the body is a
             // fullscreen WebView and SettingsScaffold's verticalScroll Column
             // would fight the WebView measure pass. Match the SettingsScaffold
             // bar styling (background colour + SemiBold title) so the visual
             // signature stays consistent with the rest of the settings stack.
-            TopAppBar(
+            GlassTopAppBar(
                 title = { Text(stringResource(R.string.skills_browser_title), fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
                     IconButton(onClick = handleBack) {
@@ -139,7 +141,9 @@ fun MinisSkillsBrowserScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding)
+                // A WebView cannot be captured as glass backdrop: it sits below the bar.
+                .padding(top = com.openminis.app.ui.theme.LocalGlassTopInset.current),
         ) {
             // WebView
             AndroidView(
