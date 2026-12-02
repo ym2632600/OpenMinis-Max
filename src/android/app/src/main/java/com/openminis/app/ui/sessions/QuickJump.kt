@@ -157,7 +157,15 @@ internal fun QuickJumpSheet(
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.common_close))
+                    // [QJ-04] Circular neutral close button (iOS 26 style); the sheet is its own
+                    // window, so a sampled-glass surface is not possible here.
+                    Icon(
+                        Icons.Outlined.Close,
+                        contentDescription = stringResource(R.string.common_close),
+                        modifier = Modifier
+                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), CircleShape)
+                            .padding(8.dp),
+                    )
                 }
             }
             OutlinedTextField(
