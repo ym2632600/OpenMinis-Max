@@ -380,16 +380,24 @@ internal fun InputCircleButton(
     onClick: () -> Unit,
     content: @Composable () -> Unit,
 ) {
+    // A11y: the visible circle stays 38dp, the tap area is 48dp (Firebase
+    // Robo scanner flagged the old 46dp-wide target).
     Box(
         modifier = Modifier
-            .size(38.dp)
-            .background(ChatColors.inputIconBg, CircleShape)
-            .border(0.5.dp, ChatColors.inputIconBorder, CircleShape)
+            .size(48.dp)
             .clip(CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        content()
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .background(ChatColors.inputIconBg, CircleShape)
+                .border(0.5.dp, ChatColors.inputIconBorder, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            content()
+        }
     }
 }
 
