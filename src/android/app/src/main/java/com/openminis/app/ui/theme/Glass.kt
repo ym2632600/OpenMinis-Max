@@ -254,6 +254,19 @@ val GlassCapsuleCornerDp: Float get() = GlassPillRadius.value
 private class GlassEffectCache {
     var key: List<Any>? = null
     var effect: androidx.compose.ui.graphics.RenderEffect? = null
+    /** The AGSL shader, compiled once per surface and only re-parameterised afterwards (RuntimeShader, API 33+). */
+    var shader: Any? = null
+    /** True once the shader failed to compile or apply on this device: the surface uses blur plus the thicker neutral base. */
+    var shaderFailed = false
+}
+
+/** Pure helpers for the lens parameters, kept free of Android types so they are unit tested on the JVM. */
+internal object GlassMath {
+    /** The bevel band in px: never below 1 (the shader divides by it) and never more than half the short side. */
+    fun bevelPx(requestedPx: Float, w: Int, h: Int): Float {
+        val half = minOf(w, h) * 0.5f
+        return requestedPx.coerceAtMost(half).coerceAtLeast(1f)
+    }
 }
 
 /**
@@ -287,11 +300,13 @@ fun Modifier.glassBar(style: GlassStyle, cornerDp: Float? = null): Modifier = co
                     val key = listOf(w, h, pad, radius, style.base, style.blurDp, style.bevelDp, style.strength, style.veil, sdk >= 33)
                     if (cache.key != key) {
                         val blurPx = style.blurDp.dp.toPx()
-                        cache.effect = if (sdk >= 33) {
-                            buildLiquidEffect(style, w, h, pad, radius, blurPx, this)
-                        } else {
-                            PlatformRenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP).asComposeRenderEffect()
-                        }
+                        val lens = if (sdk >= 33 && !cache.shaderFailed) {
+                            runCatching { buildLiquidEffect(cache, style, w, h, pad, radius, blurPx, this) }
+                                .onFailure { cache.shaderFailed = true }
+                                .getOrNull()
+                        } else null
+                        cache.effect = lens
+                            ?: PlatformRenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP).asComposeRenderEffect()
                         cache.key = key
                     }
                     layer.renderEffect = cache.effect
@@ -306,12 +321,12 @@ fun Modifier.glassBar(style: GlassStyle, cornerDp: Float? = null): Modifier = co
                         drawRect(style.base)
                         translate(-padPx, -padPx) { drawLayer(layer) }
                     }
-                    if (sdk < 33) {
+                    if (sdk < 33 || cache.shaderFailed) {
                         // No shader on this OS: Apple's reduce-transparency analogue, a thicker neutral surface.
                         drawRect(style.base.copy(alpha = if (sdk >= 31) 0.60f else 0.94f))
                     }
                 }
-                if (sdk < 33) {
+                if (sdk < 33 || cache.shaderFailed) {
                     drawPath(outline, rimColor, style = androidx.compose.ui.graphics.drawscope.Stroke(0.5.dp.toPx()))
                 }
                 drawContent()
@@ -321,6 +336,7 @@ fun Modifier.glassBar(style: GlassStyle, cornerDp: Float? = null): Modifier = co
 
 @RequiresApi(33)
 private fun buildLiquidEffect(
+    cache: GlassEffectCache,
     style: GlassStyle,
     w: Int,
     h: Int,
@@ -329,8 +345,8 @@ private fun buildLiquidEffect(
     blurPx: Float,
     density: androidx.compose.ui.unit.Density,
 ): androidx.compose.ui.graphics.RenderEffect {
-    val shader = RuntimeShader(LIQUID_GLASS_AGSL)
-    val bevel = minOf(with(density) { style.bevelDp.dp.toPx() }, minOf(w, h) * 0.5f)
+    val shader = (cache.shader as? RuntimeShader) ?: RuntimeShader(LIQUID_GLASS_AGSL).also { cache.shader = it }
+    val bevel = GlassMath.bevelPx(with(density) { style.bevelDp.dp.toPx() }, w, h)
     shader.setFloatUniform("size", w.toFloat(), h.toFloat())
     shader.setFloatUniform("pad", pad.toFloat())
     shader.setFloatUniform("radius", radius)
