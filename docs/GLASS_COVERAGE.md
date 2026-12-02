@@ -16,11 +16,15 @@ Scaffold screens (all use `SettingsScaffold`): providers list, provider detail, 
 
 Captured by deep link: about, agents, appearance, background*, dns, environments, logs, memory, model-groups*, mount-external*, network, providers, rootfs*, scheduled*, shared-folders*, skills, storage, usage. (* = has its own bar, see next table, still plain.)
 
-Known limits: `scrollable = false` scaffold users (Storage, Logs, Restore browse) keep top/bottom padding around their list, so their list is clipped at the bar edge instead of running under it. Settings home by deep link showed Home in the smoke frame (first launch after a seed; not yet confirmed as a routing bug).
+Known limits: Settings home by deep link showed Home in the smoke's first frame (likely first-launch timing after the seed, not confirmed as a routing bug). `scrollable = false` scaffold users now start under the capsule through `LocalGlassTopInset` (Storage uses LazyColumn contentPadding; Logs and Restore browse a leading spacer; their pinned controls sit below the bar).
 
-## Screens with their own top bar (NOT glass yet)
+## Screens with their own top bar (glass through GlassScaffold / GlassTopAppBar)
 
-Settings home, model groups and detail, add models to group, shared folders and detail, mounted folders and detail, system permissions, background settings, Minis skills browser, scheduled tasks, task runs, task edit, onboarding model selection, rootfs management, mirror settings, file browser, file preview, code editor, terminal, chat helper screens. Reason: each builds its own Scaffold and TopAppBar. Plan: one shared glass bar wrapper, one commit per group, frame per screen.
+`ui/theme/GlassScaffold.kt` is a drop-in for `Scaffold` and `TopAppBar`: identical with glass off; with glass on the bar is the floating capsule and content runs under it (`LocalGlassTopInset` gives the first row its clearance). Converted: settings home, model groups and detail, add models to group, shared folders and detail, mounted folders and detail, system permissions, background settings, Minis skills browser, scheduled tasks, task runs, task edit, onboarding model selection, mirror settings, rootfs management, file browser. Verified frames (emulator): background, model groups, mount external, shared folders, rootfs, scheduled tasks, network (contact sheet `cov_own`), Storage and Logs (`cov_ns`).
+
+## Chat composer
+
+With glass on the composer is a glass card (28 dp corner, same neutral material) floating over the list. The list alone is the backdrop; the composer reports no height to its Column and is placed over the list bottom, and its measured height feeds the list bottom padding, the tool bar, and the scroll buttons. Verified light and dark (contact sheet `comp`). Glass off: layout unchanged.
 
 ## Stay as they are, by rule
 
@@ -31,5 +35,7 @@ Settings home, model groups and detail, add models to group, shared folders and 
 
 ## Not covered yet
 
-- Chat composer and floating buttons (composer sits inside the list column; needs a restructure so it is a sibling of the backdrop subtree).
+- Floating scroll buttons (small circular controls over the list): still flat; decide after the frame check.
+- FilePreview, CodeEditor and Terminal: content surfaces, deliberately not wrapped.
 - Frames for sheets and dialogs (they need data or navigation the smoke script does not reach).
+- Real device, TalkBack, frame time, API 31-32 and below.
